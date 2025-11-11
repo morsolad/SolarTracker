@@ -1,7 +1,7 @@
 #include <xc.inc>
 
 extrn	UART_Setup, UART_Transmit_Message  ; external subroutines
-extrn	LCD_Setup, LCD_Write_Message
+extrn	LCD_Setup, LCD_Write_Message, LCD_Send_Byte_I, LCD_delay_ms
 	
 psect	udata_acs   ; reserve data space in access ram
 counter:    ds 1    ; reserve one byte for a counter variable
@@ -27,6 +27,8 @@ setup:	bcf	CFGS	; point to Flash program memory
 	bsf	EEPGD 	; access Flash program memory
 	call	UART_Setup	; setup UART
 	call	LCD_Setup	; setup UART
+	movlw	0xFF
+	movwf	TRISD
 	goto	start
 	
 	; ******* Main programme ****************************************
@@ -47,11 +49,12 @@ loop: 	tblrd*+			; one byte from PM to TABLAT, increment TBLPRT
 	movlw	myTable_l	; output message to UART
 	lfsr	2, myArray
 	call	UART_Transmit_Message
-
-	movlw	myTable_l	; output message to LCD
-	addlw	0xff		; don't send the final carriage return to LCD
-	lfsr	2, myArray
-	call	LCD_Write_Message
+	call	ndline
+	;movlw	myTable_l	; output message to LCD
+	;addlw	0xff		; don't send the final carriage return to LCD
+	;lfsr	2, myArray
+	;call	LCD_Write_Message
+	call	input
 
 	goto	$		; goto current line in code
 
@@ -60,4 +63,41 @@ delay:	decfsz	delay_count, A	; decrement until zero
 	bra	delay
 	return
 
-	end	rst
+
+clear: 	
+	movlw	00000001B	; display clear
+	call	LCD_Send_Byte_I
+	call LCD_delay_ms
+
+
+input:
+	movlw 0x0
+        movff PORTD, counter
+	CPFSEQ counter
+	call counter_shift
+	return
+	
+counter_shift:
+	call shift
+	decfsz  counter, A
+	bra counter_shift
+	return
+	
+	
+shift:	
+	call	LCD_delay_ms	; wait 40ms for LCD to start up properly
+	movlw 00011100B
+	call	LCD_Send_Byte_I
+	return
+
+ndline: 
+	tblrd*+			; one byte from PM to TABLAT, increment TBLPRT
+	movff	TABLAT, POSTINC0; move data from TABLAT to (FSR0), inc FSR0	
+	decfsz	counter, A		; count down to zero
+	bra	ndline		; keep going until finished
+
+	movlw	myTable_l	; output message to LCD
+	addlw	0xff		; don't send the final carriage return to LCD
+	lfsr	2, myArray
+	call	LCD_Write_Message
+	return
