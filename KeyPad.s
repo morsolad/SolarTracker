@@ -64,16 +64,18 @@ Keypad_indexing:
     addwf row_temp
     ;iorwf row_temp
     movwf Keypad_index
-    movlw 0x01
+    movlw 0x03
     movwf Keypad_index
     return
 
     
 Keypad_lookup:
     call Keypad_indexing
+    addlw low(KeyMap)	; address of data in PM
+    movwf TBLPTRL, A	; load low byte to TBLPTRL
     movf  Keypad_index, W      ; index 0?15
-    addlw  low(KeyMap)         ; add base address of table --- the pointer
-    movwf TBLPTRL              ; set low byte of table pointer
+    movlw  low highword(KeyMap)         ; add base address of table --- the pointer
+    movwf TBLPTRU, A	; load upper bits to TBLPTRU
     movlw high(KeyMap)
     movwf TBLPTRH              ; set high byte of table pointer
     tblrd*+                    ; read table entry, auto-increment pointer
