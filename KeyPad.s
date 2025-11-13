@@ -1,7 +1,7 @@
 #include <xc.inc>
 extrn	LCD_Setup, LCD_Write_Message, LCD_Send_Byte_I, LCD_delay_ms
     
-global Keypad_lookup,loop_keypad,Keypad_Setup
+global Keypad_lookup,Keypad_Setup
 
 psect	udata_acs   ; reserve data space in access ram
 Keypad_counter: ds    1	    ; reserve 1 byte for variable KeyPad_counter
@@ -20,18 +20,23 @@ KeyMap:
     db '7','8','9','D'
     db 'A','0','B','C'
 
+    ALIGN 2
+
     
 psect	Keypad_code,class=CODE
 Keypad_Setup:
     bsf REPU
     clrf LATE, A
+    bcf	CFGS	; point to Flash program memory  
+    bsf	EEPGD 	; access Flash program memory
+    return
     
 Read_Keypad_Rows:   
     movlw 0x0F
     movwf TRISE, A
     clrf Keypad_row, A
     
-    movff Keypad_row, PORTE
+    movff PORTE, Keypad_row
     return
     
  Read_Keypad_Columns:
@@ -39,7 +44,7 @@ Read_Keypad_Rows:
     movwf TRISE, A
     clrf Keypad_column, A
     
-    movff Keypad_column, PORTE
+    movff PORTE, Keypad_column
     return
     
 Keypad_indexing:
@@ -59,6 +64,8 @@ Keypad_indexing:
     addwf row_temp
     ;iorwf row_temp
     movwf Keypad_index
+    movlw 0x01
+    movwf Keypad_index
     return
 
     
@@ -70,13 +77,9 @@ Keypad_lookup:
     movlw high(KeyMap)
     movwf TBLPTRH              ; set high byte of table pointer
     tblrd*+                    ; read table entry, auto-increment pointer
-    movf  TABLAT, W            ; W = ASCII value
+    ;movff	TABLAT, POSTINC0; move data from TABLAT to (FSR0), inc FSR0	
+    ;movf  TABLAT, W            ; W = ASCII value
     return
-    
-loop_keypad:
-    call LCD_Setup
-    call Keypad_lookup
-    call LCD_Write_Message
 
 ;KeyPad_Transmit_Message:	    ; Message stored at FSR2, length stored in W
 ;    movwf   KeyPad_counter, A
