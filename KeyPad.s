@@ -20,57 +20,90 @@ KeyMap:
     db '7','8','9','D'
     db 'A','0','B','C'
 
+indexmap:
+    db '00010001b','00010010b','00010100b','00011000b'
+    db '00100001b','00100010b','00100100b','00101000b'
+    db '01000001b','01000010b','01000100b','01001000b'
+    db '10000001b','10000010b','10000100b','10001000b'
+
     ALIGN 2
+
 
     
 psect	Keypad_code,class=CODE
 Keypad_Setup:
     bsf REPU
     clrf LATE, A
+    movlw 0x00
+    movwf LATE
     bcf	CFGS	; point to Flash program memory  
     bsf	EEPGD 	; access Flash program memory
     return
     
-Read_Keypad_Rows:   
+Read_Keypad_Rows:
     movlw 0x0F
     movwf TRISE, A
+    call LCD_delay_ms
+    movlw 0xF0
+    movwf LATE
+    call LCD_delay_ms  
     clrf Keypad_row, A
-    
     movff PORTE, Keypad_row
     return
     
  Read_Keypad_Columns:
+    
     movlw 0xF0
     movwf TRISE, A
-    clrf Keypad_column, A
-    
+    call LCD_delay_ms
+    movlw 0x0F
+    movwf LATE
+    call LCD_delay_ms
+    clrf Keypad_row, A
     movff PORTE, Keypad_column
     return
     
 Keypad_indexing:
     call Read_Keypad_Rows
     call Read_Keypad_Columns
-    movf Keypad_row, A
+    movf Keypad_row
     andlw 0xF0
-    sublw 0x04 ; making it an inex fierst step subtract one
-    addwf Keypad_row, A
-    addwf Keypad_row, A
-    addwf Keypad_row, A;end of index thig
     movwf row_temp
-    
     movf Keypad_column
     andlw 0x0F
-    sublw 0x01
-    addwf row_temp
-    ;iorwf row_temp
+    iorwf row_temp 
     movwf Keypad_index
-    movlw 0x03
-    movwf Keypad_index
+
+move:
+    movlw 0x0F
+    movf Keypad_counter
+    addlw low(indexmap)	; address of data in PM
+    movwf TBLPTRL, A	; load low byte to TBLPTRL
+    movf  Keypad_index, W      ; index 0?15
+    movlw  low highword(indexmap)         ; add base address of table --- the pointer
+    movwf TBLPTRU, A	; load upper bits to TBLPTRU
+    movlw high(indexmap)
+    movwf TBLPTRH              ; set high byte of table pointer
+loop:
+    tblrd*+                    ; read table entry, auto-increment pointer    
+    movf TABLAT
+    xorwf Keypad_index
+    movf Keypad_index
+    movlw 0x0
+    CPFSEQ Keypad_index
+    call decrease
     return
+decrease:    
+    DECFSZ Keypad_counter, f
+    bra loop
+    return
+  
+ 
 
     
 Keypad_lookup:
     call Keypad_indexing
+    movf Keypad_counter
     addlw low(KeyMap)	; address of data in PM
     movwf TBLPTRL, A	; load low byte to TBLPTRL
     movf  Keypad_index, W      ; index 0?15

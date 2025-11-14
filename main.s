@@ -26,13 +26,15 @@ setup:	bcf	CFGS	; point to Flash program memory
 	
 	; ******* Main programme ****************************************
 start: 
-	lfsr	2, myArray
+	;lfsr	2, myArray
 	call Keypad_lookup
+	lfsr	2, myArray
 	movff	TABLAT, POSTINC2
 	movlw 0x01
 	call	UART_Transmit_Message
+	lfsr	2, myArray
 	movlw	0x01	; output message to LCD
-	addlw	0xff		; don't send the final carriage return to LCD
+	;addlw	0xff		; don't send the final carriage return to LCD
 	call	LCD_Write_Message
 
 
