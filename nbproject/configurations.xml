@@ -23,6 +23,7 @@
       <itemPath>LCD.s</itemPath>
       <itemPath>adc_new.s</itemPath>
       <itemPath>PWM.s</itemPath>
+      <itemPath>timing.s</itemPath>
     </logicalFolder>
   </logicalFolder>
   <sourceRootList>
