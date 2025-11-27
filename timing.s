@@ -17,7 +17,7 @@ clock_loop:
     BCF T1CON,0
     movlw 0x00
     movwf TMR1H, A
-    movlw 0xFF
+    movlw 0x00
     movwf TMR1L, A ;move timer lnegth to clock
     BSF T1CON,0 , A ; start timer
 
