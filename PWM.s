@@ -15,7 +15,7 @@ psect	pwm_code, class=CODE
 
 Setup_pwm: 
     movlw 10000011        ; prescaler 1:2 ? adjust if needed
-    movwf T0CON ,A
+    ;movwf T0CON ,A
     movlw 0x00
     movwf LATD, A
     movlw 0x00
