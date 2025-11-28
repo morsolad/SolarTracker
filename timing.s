@@ -11,6 +11,8 @@ psect	pwm_code, class=CODE
 Setup_clock: 
     movlw 11110000          ; prescaler 1:2 ? adjust if needed
     movwf T1CON ,A
+    movlw 0x00
+    movwf TRISF
     return
 
 clock_loop:
@@ -29,7 +31,14 @@ WaitOverflow:
     call Setup_pwm
     call generate_pulse
     call ADC_transmit
-
+    
+    
+    movwf TMR0L, A
+    movf PORTF
+    
+    
+    
+    
     movlw 0x00  ;clear the clcok timer length 
     movwf TMR1H
     movlw 0x00
