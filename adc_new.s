@@ -41,8 +41,8 @@ ADC_Read:
 	movwf   ADCON0, A   ; and turn ADC on
 	bsf	GO	    ; Start conversion by setting GO bit in ADCON0
 	call adc_loop
-	movff   ADRESH, ADC_Value0_H
-	movff   ADRESL, ADC_Value0_L ; ADRESL is the ouput registor from the ADC
+	movff   ADRESH, ADC_Value0_H, A
+	movff   ADRESL, ADC_Value0_L, A ; ADRESL is the ouput registor from the ADC
 	return
 
 ADC_Read_1:
@@ -50,8 +50,8 @@ ADC_Read_1:
 	movwf   ADCON0, A   ; and turn ADC on
 	bsf	GO	    ; Start conversion by setting GO bit in ADCON0
 	call adc_loop
-	movff   ADRESH, ADC_Value1_H
-	movff   ADRESL, ADC_Value1_L
+	movff   ADRESH, ADC_Value1_H, A
+	movff   ADRESL, ADC_Value1_L , A
 	return
 
 adc_loop:
@@ -60,10 +60,10 @@ adc_loop:
 	return
 ADC_transmit:		
     call ADC_Read
-    movf ADRESH, W
-    ;call UART_Transmit_Byte
-    movf ADRESL, W
-    ;call UART_Transmit_Byte
+    movf ADC_Value0_H, W, A
+    call UART_Transmit_Byte
+    movf ADC_Value0_L, W, A
+    call UART_Transmit_Byte
     
     
     
@@ -79,12 +79,6 @@ ADC_transmit:
     ;call	LCD_Write_Hex
     ;movf	ADRESL, W, A
     ;call	LCD_Write_Hex
-    
-    ;movf ADRESH, W
-    ;call UART_Transmit_Byte
-    ;movf ADRESL, W
-    ;call UART_Transmit_Byte
-    
     
     
     

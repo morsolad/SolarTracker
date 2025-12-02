@@ -10,44 +10,47 @@ psect udata_acs
 psect	pwm_code, class=CODE
 
 Setup_clock: 
-    movlw 11110000          ; prescaler 1:2 ? adjust if needed
-    movwf T1CON ,A
+    ;movlw 11110000          ; prescaler 1:2 ? adjust if needed
+    ;movwf T1CON ,A
+    
+
+    movlw 00010010; prescaler 1:2 ? adjust if needed
+    movwf T0CON ,A
+    
     movlw 0x00
     movwf TRISF
     return
 
 clock_loop:
-    BCF T1CON,0
+    ;BCF T1CON,0
+    ;BCF T0CON
     movlw 0x00
-    movwf TMR1H, A
+    movwf TMR0H, A
     movlw 0x00
-    movwf TMR1L, A ;move timer lnegth to clock
-    BSF T1CON,0 , A ; start timer
+    movwf TMR0L, A ;move timer lnegth to clock
+    BSF T0CON,7 , A ; start timer
 
 WaitOverflow:
-    btfss   PIR1, 0,  A
+    btfss   INTCON,2, A
     bra     WaitOverflow
-    bcf T1CON,0, A   ; stop clcok
-    bcf PIR1, 0 ; clear timer flag
+    bcf T0CON,7, A   ; stop clcok
+    bcf INTCON, 2, A ; clear timer flag
     call ADC_Read
     call ADC_Read_1
-    ;call ADC_transmit
+    call ADC_transmit
     call calc_loop
     call Setup_pwm
     call generate_pulse
  
 
     
-    movwf TMR0L, A
-    movf PORTF
-    
     
     
     
     movlw 0x00  ;clear the clcok timer length 
-    movwf TMR1H
+    movwf TMR0H
     movlw 0x00
-    movwf TMR1L
+    movwf TMR0L
     bra clock_loop
     
     

@@ -20,8 +20,13 @@ Setup_pwm:
     movwf TRISD, A
     
 
-    movlw 10000011        ; prescaler 1:2 ? adjust if needed
-    movwf T0CON ,A
+    ;movlw 00010010; prescaler 1:2 ? adjust if needed
+    ;movwf T0CON ,A
+    
+    movlw 11110000          ; prescaler 1:2 ? adjust if needed
+    movwf T1CON ,A
+    
+    
     
     ;bcf INTCON, 5   
     bsf TMR0IE ; enable Timer2 interrupt
@@ -43,22 +48,38 @@ Setup_pwm:
 
    
 generate_pulse:
+    ;movlw 0x00
+    ;movwf pulse_width
+    ;subwf pulse_width_low, a
+    ;movwf TMR0L, A ;move timer lnegth to clock
+    ;movwf pulse_width_high
+    ;movwf TMR0H, A
+    ;movlw 0xE8
+    ;movwf TMR0L
+    ;movlw 0xA0
+    ;movwf TMR0H
     movlw 0x00
     movwf pulse_width
     subwf pulse_width_low, a
-    movwf TMR0L, A ;move timer lnegth to clock
+    movwf TMR1L, A ;move timer lnegth to clock
     movwf pulse_width_high
-    movwf TMR0H, A
+    movwf TMR1H, A
+    movlw 0xE8
+    movwf TMR1L
+    
     
 
-    bcf T0CON, 2
-    BSF T0CON,7 , A ; start timer
+    ;bcf T0CON, 2
+    ;BSF T0CON,7 , A ; start timer
+    BSF T1CON,0 , A
+    
+    
     movlw 0xFF ; turn on lat D
     movwf LATD, A
     return
 
 WaitOverflow:
-    btfss   INTCON,2, A
+    ;btfss   INTCON,2, A
     bra     WaitOverflow
 
     movlw 0x00 ; turn off latD
@@ -75,8 +96,10 @@ WaitOverflow:
     return    
     
 interrupt:
-    bcf     INTCON, 2        ; Clear Timer2 interrupt flag
+    ;bcf     INTCON, 2        ; Clear Timer2 interrupt flag
+    bcf PIR1, 0,  A
     bcf     LATD, 1             ; Set output pin low
-    bcf     T0CON, 7       ; Stop Timer2
+    ;bcf     T0CON, 7       ; Stop Timer2
+    BCF T1CON,0 , A
     retfie
     
