@@ -30,9 +30,9 @@ Setup_pwm:
     
     
 
-    movlw 0x00
+    movlw 0xFF
     movwf pulse_width_low
-    movlw 0x00
+    movlw 0xFF
     movwf pulse_width_high 
     movlw 0xFF
     movwf pulse_width

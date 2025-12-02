@@ -1,15 +1,19 @@
 #include <xc.inc>
 
-global  ADC_Setup, ADC_Read, ADC_transmit 
-extrn	UART_Setup, UART_Transmit_Message  ; external uart subroutines
-extrn	LCD_Setup, LCD_Write_Message, LCD_Write_Hex ; external LCD subroutines    
+global  ADC_Setup, ADC_Read,ADC_Read_1, ADC_transmit, ADC_Value0_H, ADC_Value0_L, ADC_Value1_H, ADC_Value1_L 
+extrn	UART_Setup, UART_Transmit_Message,UART_Transmit_Byte  ; external uart subroutines
+extrn	LCD_Setup, LCD_Write_Message, LCD_Write_Hex, LCD_delay_x4us, LCD_delay_ms ; external LCD subroutines    
     
-    psect	udata_bank4 ; reserve data anywhere in RAM (here at 0x400)
+psect udata_bank4; reserve data anywhere in RAM (here at 0x400)
 myArray:    ds 0x80 ; reserve 128 bytes for message data
 
 psect	udata_acs   ; reserve data space in access ram
     counter:    ds 1    ; reserve one byte for a counter variable
     adc_trans: ds 2
+    ADC_Value0_H: ds 1
+    ADC_Value0_L: ds 1
+    ADC_Value1_H: ds 1
+    ADC_Value1_L: ds 1
     
 psect	adc_code, class=CODE
    
@@ -27,7 +31,7 @@ ADC_Setup:
 	movwf   ADCON1,	A   ; 0V for -ve reference and -ve input
 	movlw   0xF6	    ; Right justified output
 	movwf   ADCON2, A   ; Fosc/64 clock and acquisition times
-	lfsr	0, adc_trans	; Load FSR0 with address in RAM	
+	;lfsr	2, ADC_Value0_H	; Load FSR0 with address in RAM	
 
 	return
 
@@ -37,6 +41,8 @@ ADC_Read:
 	movwf   ADCON0, A   ; and turn ADC on
 	bsf	GO	    ; Start conversion by setting GO bit in ADCON0
 	call adc_loop
+	movff   ADRESH, ADC_Value0_H
+	movff   ADRESL, ADC_Value0_L ; ADRESL is the ouput registor from the ADC
 	return
 
 ADC_Read_1:
@@ -44,6 +50,8 @@ ADC_Read_1:
 	movwf   ADCON0, A   ; and turn ADC on
 	bsf	GO	    ; Start conversion by setting GO bit in ADCON0
 	call adc_loop
+	movff   ADRESH, ADC_Value1_H
+	movff   ADRESL, ADC_Value1_L
 	return
 
 adc_loop:
@@ -51,19 +59,37 @@ adc_loop:
 	bra	adc_loop
 	return
 ADC_transmit:		
-    call	ADC_Read
-    movf	ADRESH, W, A
+    call ADC_Read
+    movf ADRESH, W
+    ;call UART_Transmit_Byte
+    movf ADRESL, W
+    ;call UART_Transmit_Byte
+    
+    
+    
+    
+    
+    movf	ADC_Value0_H, W, A
     call	LCD_Write_Hex
-    movf	ADRESL, W, A
+    movf	ADC_Value0_L, W, A
     call	LCD_Write_Hex
-    call	ADC_Read_1
-    movf	ADRESH, W, A
-    call	LCD_Write_Hex
-    movf	ADRESL, W, A
-    call	LCD_Write_Hex
-    ;movwf	POSTINC0
-    ;movlw	adc_trans	; output message to UART
-    ;lfsr	2, adc_trans
+
+   ; call	ADC_Read_1
+    ;movf	ADRESH, W, A
+    ;call	LCD_Write_Hex
+    ;movf	ADRESL, W, A
+    ;call	LCD_Write_Hex
+    
+    ;movf ADRESH, W
+    ;call UART_Transmit_Byte
+    ;movf ADRESL, W
+    ;call UART_Transmit_Byte
+    
+    
+    
+    
+    ;lfsr	2, ADC_Value0_L
+    ;movlw	ADC_Value0_L	; output message to UART
     ;call	UART_Transmit_Message
     ;goto	ADC_transmit		; goto current line in code
     return

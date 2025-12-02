@@ -1,7 +1,8 @@
 #include <xc.inc>
     global  Setup_clock, clock_loop
     extrn	Setup_pwm, generate_pulse
-    extrn	ADC_Setup, ADC_Read, ADC_transmit
+    extrn	ADC_Setup, ADC_Read, ADC_Read_1,  ADC_transmit
+    extrn	calc_loop
 psect udata_acs
     pulse_width_low: ds 1
     pulse_width_high: ds 1
@@ -28,10 +29,14 @@ WaitOverflow:
     bra     WaitOverflow
     bcf T1CON,0, A   ; stop clcok
     bcf PIR1, 0 ; clear timer flag
+    call ADC_Read
+    call ADC_Read_1
+    ;call ADC_transmit
+    call calc_loop
     call Setup_pwm
     call generate_pulse
-    call ADC_transmit
-    
+ 
+
     
     movwf TMR0L, A
     movf PORTF
