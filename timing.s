@@ -13,7 +13,7 @@ Setup_clock:
     ;movlw 11110000          ; prescaler 1:2 ? adjust if needed
     ;movwf T1CON ,A
     
-
+    call Setup_pwm
     movlw 00010010; prescaler 1:2 ? adjust if needed
     movwf T0CON ,A
     
@@ -26,7 +26,7 @@ clock_loop:
     ;BCF T0CON
     movlw 0x00
     movwf TMR0H, A
-    movlw 0x00
+    movlw 0xFE
     movwf TMR0L, A ;move timer lnegth to clock
     BSF T0CON,7 , A ; start timer
 
@@ -35,13 +35,12 @@ WaitOverflow:
     bra     WaitOverflow
     bcf T0CON,7, A   ; stop clcok
     bcf INTCON, 2, A ; clear timer flag
-    call ADC_Read
-    call ADC_Read_1
-    call ADC_transmit
-    call calc_loop
-    call Setup_pwm
+    ;call ADC_Read
+    ;call ADC_Read_1
+    ;call ADC_transmit
+    ;call calc_loop
+    ;call Setup_pwm
     call generate_pulse
- 
 
     
     

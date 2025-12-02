@@ -29,8 +29,8 @@ Setup_pwm:
     
     
     ;bcf INTCON, 5   
-    bsf TMR0IE ; enable Timer2 interrupt
-    bsf GIE   ; enable global interrupts
+    ;bsf TMR0IE ; enable Timer2 interrupt
+    ;bsf GIE   ; enable global interrupts
     
     
     
@@ -63,8 +63,9 @@ generate_pulse:
     subwf pulse_width_low, a
     movwf TMR1L, A ;move timer lnegth to clock
     movwf pulse_width_high
+    movlw 0xFF
     movwf TMR1H, A
-    movlw 0xE8
+    movlw 0x00
     movwf TMR1L
     
     
@@ -79,20 +80,20 @@ generate_pulse:
     return
 
 WaitOverflow:
-    ;btfss   INTCON,2, A
+    btfss   INTCON,2, A
     bra     WaitOverflow
 
     movlw 0x00 ; turn off latD
     movwf LATD, A
     
     
-    bcf     T0CON,7, A   ; stop clcok
-    bcf INTCON, 2 ; clear timer flag
+    bcf     T1CON,7, A   ; stop clcok
+    bcf PIR1,0 ; clear timer flag
 
     movlw 0x00  ;clear the clcok timer length 
-    movwf TMR0H
+    movwf TMR1H
     movlw 0x00
-    movwf TMR0L
+    movwf TMR1L
     return    
     
 interrupt:
@@ -100,6 +101,6 @@ interrupt:
     bcf PIR1, 0,  A
     bcf     LATD, 1             ; Set output pin low
     ;bcf     T0CON, 7       ; Stop Timer2
-    BCF T1CON,0 , A
+    BcF T1CON,0 , A
     retfie
     
