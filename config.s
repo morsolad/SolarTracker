@@ -11,7 +11,8 @@
   CONFIG  XINST = OFF           ; Extended Instruction Set (Disabled)
 
 ; CONFIG1H
-  CONFIG  FOSC = HS1            ; Oscillator (HS oscillator (Medium power, 4 MHz - 16 MHz))
+  CONFIG  FOSC = HS1           ; Oscillator (HS oscillator (Medium power, 4 MHz - 16 MHz))
+  ;CONFIG FOSC = INTIO2		; GPT reccomended this 
   CONFIG  PLLCFG = ON           ; PLL x4 Enable bit (Enabled)
   CONFIG  FCMEN = OFF           ; Fail-Safe Clock Monitor (Disabled)
   CONFIG  IESO = OFF            ; Internal External Oscillator Switch Over Mode (Disabled)

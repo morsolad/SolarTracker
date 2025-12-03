@@ -14,19 +14,22 @@ Setup_clock:
     ;movwf T1CON ,A
     
     call Setup_pwm
-    movlw 00010010; prescaler 1:2 ? adjust if needed
+    movlw 0x13; prescaler 1:2 ? adjust if needed
     movwf T0CON ,A
     
+    ;movlw 01110000   ; 16 MHz HFINTOSC GPT CODE
+    ;movwf OSCCON, A
+    
     movlw 0x00
-    movwf TRISF
+    movwf TRISF, A
     return
 
 clock_loop:
     ;BCF T1CON,0
     ;BCF T0CON
-    movlw 0x00
+    movlw 0xB2  
     movwf TMR0H, A
-    movlw 0xFE
+    movlw 0x00
     movwf TMR0L, A ;move timer lnegth to clock
     BSF T0CON,7 , A ; start timer
 
@@ -47,9 +50,9 @@ WaitOverflow:
     
     
     movlw 0x00  ;clear the clcok timer length 
-    movwf TMR0H
+    movwf TMR0H, A
     movlw 0x00
-    movwf TMR0L
+    movwf TMR0L, A
     bra clock_loop
     
     

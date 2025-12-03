@@ -18,6 +18,9 @@ Setup_pwm:
     movwf LATD, A
     movlw 0x00
     movwf TRISD, A
+    BSF INTCON, 7
+    BSF INTCON, 6
+    BSF PIE1, 0
     
 
     ;movlw 00010010; prescaler 1:2 ? adjust if needed
@@ -36,9 +39,9 @@ Setup_pwm:
     
 
     movlw 0xFF
-    movwf pulse_width_low
+    movwf pulse_width_low, A
     movlw 0xFF
-    movwf pulse_width_high 
+    movwf pulse_width_high, A
     movlw 0xFF
     movwf pulse_width
     
@@ -63,7 +66,7 @@ generate_pulse:
     subwf pulse_width_low, a
     movwf TMR1L, A ;move timer lnegth to clock
     movwf pulse_width_high
-    movlw 0xFF
+    movlw 0xD1
     movwf TMR1H, A
     movlw 0x00
     movwf TMR1L
@@ -77,10 +80,11 @@ generate_pulse:
     
     movlw 0xFF ; turn on lat D
     movwf LATD, A
+    ;call WaitOverflow
     return
 
 WaitOverflow:
-    btfss   INTCON,2, A
+    btfss   PIR1,0, A
     bra     WaitOverflow
 
     movlw 0x00 ; turn off latD
