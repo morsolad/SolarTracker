@@ -42,7 +42,7 @@ WaitOverflow:
     call ADC_Read_1
     ;call ADC_transmit
     call calc_loop
-    ;call Setup_pwm
+    call Setup_pwm
     call generate_pulse
 
     

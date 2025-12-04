@@ -25,14 +25,27 @@ psect	udata_acs   ; reserve data space in access ram
 psect	calculation_code, class=CODE
 
 Setup_Calc:
-    movlw 0x01
+    movlw 0x1
     movwf Kp_fixed, A
     
     movlw 0xD1 ; setting up the inital angle value high byte
-    movwf temp_H, a
+    movwf temp_H, A
 
     movlw 0x00 ; setting up the inital angle value low byte
     movwf temp_L, A
+    
+
+    ;movlw 0x00 ; setting up the inital angle value low byte
+    ;movwf ADC_Value0_L, A
+
+    ;movlw 0x00 ; setting up the inital angle value low byte
+    ;movwf ADC_Value0_H, A
+
+    ;movlw 0x10 ; setting up the inital angle value low byte
+    ;movwf ADC_Value1_L, A
+
+    ;movlw 0x10 ; setting up the inital angle value low byte
+    ;movwf ADC_Value1_H, A
     return
 
 
@@ -43,20 +56,19 @@ Setup_Calc:
     
 Theta_sum_calc:
     ; --- add low bytes ---
-    movf    ADC_Value1_L, W , A  ; W = ADC1_L
-    addwf   ADC_Value0_L, W , A    ; W = ADC1_L + ADC0_L
+    movf    ADC_Value0_L, W , A  ; W = ADC1_L
+    addwf   ADC_Value1_L, W , A    ; W = ADC1_L + ADC0_L
     movwf   sum_L, A            ; store low byte
 
     ; --- add high bytes with carry ---
-    movf    ADC_Value1_H, W, A  ; W = ADC1_H
-    addwfc  ADC_Value0_H, W, A      ; W = ADC1_H + ADC0_H + carry from low byte
+    movf    ADC_Value0_H, W, A  ; W = ADC1_H
+    addwfc  ADC_Value1_H, W, A      ; W = ADC1_H + ADC0_H + carry from low byte
     movwf  sum_H, A             ; store high byte
-
+        
     return
 
 
 Theta_signed_calc:
-
     ; --- subtract low byte ---
     movf    ADC_Value1_L, W, A      ; W = ADC1_L
     subwf   ADC_Value0_L, W  ,A    ; W = ADC1_L - ADC0_L
@@ -70,22 +82,25 @@ Theta_signed_calc:
     
 Proportional_Calc:
 check_sign:
-    btfsc Theta_H, 7
+    btfsc Theta_H, 7, A
     goto Negatives
 Positives:
-    movlw 0x00
-    movwf sign    
+    movlw 0x01
+    movwf sign, A   
+    goto multiplication
     ; --- Multiply low byte ---
 Negatives:
-    comf Theta_H, F
-    comf Theta_L, F
-    incfsz Theta_L
-    incf Theta_H
-    ;storing the sign
+    comf Theta_L, F, A
+    comf Theta_H, F, A    
     movlw 0x01
-    movwf sign
+    addwf Theta_L, F,A
+    movlw 0x00
+    addwfc Theta_H, F, A
+    ;storing the sign
+    movlw 0x00
+    movwf sign, A
     ;may need to store sign flag
-multiplicaiton:  
+multiplication:  
     movf    Theta_L, W, A
     mulwf   Kp_fixed, A       ; PRODL:PRODH = Theta_L * Kp_fixed
     movf    PRODL, W, A
@@ -96,40 +111,68 @@ multiplicaiton:
     ; --- Multiply high byte ---
     movf    Theta_H, W, A
     mulwf   Kp_fixed ,A      ; PRODL:PRODH = Theta_H * Kp_fixed
+    movf PRODL, W, A
     addwf   Temp, W, A        ; add high byte from low*kp multiplication
-    movwf   P_H, A            ; store high byte of proportional term
-;we need to chnage th sign back eventally
+    movwf P_H, A    
+    movlw 0x00
+    addwfc PRODH, F
+;we need to chnage th sign back eventally also this can only do up to 16 bits if theres a carry we need anew space...  
+sign_revert:
+    btfsc   sign, 0,A
+    return
+    
+    comf P_L, F, A
+    comf P_H, F, A    
+    movlw 0x01
+    addwf P_L, F,A
+    movlw 0x00
+    addwfc P_H, F, A
+
     return
     
 Theta_calc:
     ; P_H, P_L is q8.8 fixed point
     
-     movf P_L, w, A ; adding the low byte of the step to the old pulse width
-     addwf temp_L, w, A
+     movf temp_L, w, A ; adding the low byte of the step to the old pulse width
+     addwf P_L, w, A
      movwf T_PWM_L, A
      
-     movf P_H, A ;adding the high byte of the step to the old pulse width
-     addwfc temp_H, w, A
+     movlw 0x00
+     
+     movf temp_H,w,  A ;adding the high byte of the step to the old pulse width
+     addwfc P_H, w, A
      movwf T_PWM_H, A
      
+     
+     movf T_PWM_H, W , A; need to make adc values for both 1 and 2 upadte.
+     call UART_Transmit_Byte
+     movf T_PWM_L, W , A; need to make adc values for both 1 and 2 upadte.
+     call UART_Transmit_Byte 
+     
+ 
      movff T_PWM_L, temp_L, A ; moving the new pulse width to the temp registor to be used for the next step 
      movff T_PWM_H, temp_H, A 
-
     return
    
-clamp_PWM_H:
-    movlw 0xC1;upper bound of the PWM range
+    
+
+clamp_PWM_Highbound:
+    movlw 0xF1;upper bound of the PWM range
     cpfsgt T_PWM_H, A ; goto lower bound check if in range
-    goto clamp_PWM_L
+    goto clamp_PWM_Lowbound
     
     movwf T_PWM_H, A ; clamping the upper byte 
+    movlw 0x00
+    movwf T_PWM_L
     ;NEED TO ADD UPPER BOUND FOR THE LOWERBYTLE???
-clamp_PWM_L:
-    movlw 0xB1;upper bound of the PWM range low byte
+clamp_PWM_Lowbound:
+    movlw 0xA1;upper bound of the PWM range low byte
     cpfslt T_PWM_H, A ; goto lower bound check if in range
     return
     
     movwf T_PWM_H, A ; clamping the upper byte 
+    movlw 0x00
+    movwf T_PWM_L
     return
 
 calc_loop:
@@ -137,10 +180,10 @@ calc_loop:
     call Theta_signed_calc
     call Proportional_Calc
     call Theta_calc
-    call clamp_PWM_H
-    ;movf ADC_Value1_L, W , A; need to make adc values for both 1 and 2 upadte.
+    ;call clamp_PWM_Highbound
+    ;movf T_PWM_H, W , A; need to make adc values for both 1 and 2 upadte.
     ;call UART_Transmit_Byte
-    ;movf ADC_Value1_H, W, A
+    ;movf T_PWM_L, W, A
     ;call UART_Transmit_Byte
     
     ;goto	ADC_transmit		; goto current line in code
