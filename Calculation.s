@@ -142,13 +142,6 @@ Theta_calc:
      movf temp_H,w,  A ;adding the high byte of the step to the old pulse width
      addwfc P_H, w, A
      movwf T_PWM_H, A
-     
-     
-     movf T_PWM_H, W , A; need to make adc values for both 1 and 2 upadte.
-     call UART_Transmit_Byte
-     movf T_PWM_L, W , A; need to make adc values for both 1 and 2 upadte.
-     call UART_Transmit_Byte 
-     
  
      movff T_PWM_L, temp_L, A ; moving the new pulse width to the temp registor to be used for the next step 
      movff T_PWM_H, temp_H, A 
