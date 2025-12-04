@@ -78,9 +78,9 @@ calc_loop:
     call Theta_signed_calc
     call Proportional_Calc
     movf ADC_Value1_L, W , A; need to make adc values for both 1 and 2 upadte.
-    call UART_Transmit_Byte
+    ;call UART_Transmit_Byte
     movf ADC_Value1_H, W, A
-    call UART_Transmit_Byte
+    ;call UART_Transmit_Byte
     
     ;goto	ADC_transmit		; goto current line in code
     ;movff   ADC_Value1_L, ADRESH
