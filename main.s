@@ -5,6 +5,7 @@ extrn	LCD_Setup, LCD_Write_Message, LCD_Write_Hex, LCD_delay_ms ; external LCD s
 extrn	ADC_Setup, ADC_Read, ADC_transmit		   ; external ADC subroutines
 extrn	Setup_pwm, generate_pulse, interrupt
 extrn   Setup_clock, clock_loop
+extrn   Setup_Calc
 psect	udata_acs   ; reserve data space in access ram
 counter:    ds 1    ; reserve one byte for a counter variable
 delay_count:ds 1    ; reserve one byte for counter in the delay routine
@@ -28,6 +29,7 @@ setup:	bcf	CFGS	; point to Flash program memory
 	call	UART_Setup	; setup UART
 	call	LCD_Setup	; setup UART
 	call	ADC_Setup	; setup ADC
+	call	Setup_Calc
 	goto	start
 	
 	; ******* Main programme ****************************************

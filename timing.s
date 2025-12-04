@@ -38,10 +38,10 @@ WaitOverflow:
     bra     WaitOverflow
     bcf T0CON,7, A   ; stop clcok
     bcf INTCON, 2, A ; clear timer flag
-    ;call ADC_Read
-    ;call ADC_Read_1
+    call ADC_Read
+    call ADC_Read_1
     ;call ADC_transmit
-    ;call calc_loop
+    call calc_loop
     ;call Setup_pwm
     call generate_pulse
 

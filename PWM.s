@@ -1,6 +1,7 @@
 #include <xc.inc>
     global  Setup_pwm, generate_pulse, interrupt
 extrn	LCD_Setup, LCD_Write_Message, LCD_Write_Hex, LCD_delay_ms
+extrn	T_PWM_L, T_PWM_H
     ;take a2 byte ipnut
     ;mpa the input between 1 and 2 ms
     ;raise portd high
@@ -61,18 +62,25 @@ generate_pulse:
     ;movwf TMR0L
     ;movlw 0xA0
     ;movwf TMR0H
-    movlw 0x00
-    movwf pulse_width
-    subwf pulse_width_low, a
-    movwf TMR1L, A ;move timer lnegth to clock
-    movwf pulse_width_high
-    movlw 0xD1
-    movwf TMR1H, A
-    movlw 0x00
-    movwf TMR1L
     
     
-
+    ; this is for 1.5ms pulse
+    ;movlw 0x00
+    ;movwf pulse_width
+    ;subwf pulse_width_low, a
+    ;movwf TMR1L, A ;move timer lnegth to clock
+    ;movwf pulse_width_high
+    ;movlw 0xB1
+    ;movwf TMR1H, A
+    ;movlw 0x00
+    ;movwf TMR1L
+    
+    movff T_PWM_H, TMR1H, A
+    movff T_PWM_L, TMR1L, A
+    
+    
+    
+    
     ;bcf T0CON, 2
     ;BSF T0CON,7 , A ; start timer
     BSF T1CON,0 , A
