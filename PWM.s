@@ -71,7 +71,7 @@ generate_pulse:
     ;subwf pulse_width_low, a
     ;movwf TMR1L, A ;move timer lnegth to clock
     ;movwf pulse_width_high
-    ;movlw 0xD1
+    ;movlw 0xF1
     ;movwf TMR1H, A
     ;movlw 0x00
     ;movwf TMR1L

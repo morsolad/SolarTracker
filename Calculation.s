@@ -21,6 +21,8 @@ psect	udata_acs   ; reserve data space in access ram
     temp_L: ds 1
     Temp: ds 1
     sign: ds 1
+    old_temp_L: ds 1
+    old_temp_H: ds 1
     
 psect	calculation_code, class=CODE
 
@@ -115,7 +117,7 @@ multiplication:
     addwf   Temp, W, A        ; add high byte from low*kp multiplication
     movwf P_H, A    
     movlw 0x00
-    addwfc PRODH, F
+    addwfc PRODH, F, A
 ;we need to chnage th sign back eventally also this can only do up to 16 bits if theres a carry we need anew space...  
 sign_revert:
     btfsc   sign, 0,A
@@ -129,16 +131,21 @@ sign_revert:
     addwfc P_H, F, A
 
     return
+
+    
+   
     
 Theta_calc:
     ; P_H, P_L is q8.8 fixed point
-    
+     movff temp_L, old_temp_L, A
      movf temp_L, w, A ; adding the low byte of the step to the old pulse width
+
      addwf P_L, w, A
      movwf T_PWM_L, A
      
      movlw 0x00
-     
+
+     movff temp_H, old_temp_H, A
      movf temp_H,w,  A ;adding the high byte of the step to the old pulse width
      addwfc P_H, w, A
      movwf T_PWM_H, A
@@ -148,24 +155,28 @@ Theta_calc:
     return
    
     
-
-clamp_PWM_Highbound:
+; its this way round as a larger preload means a shorter timer and therefore a lower bound
+clamp_PWM_lowbound:
     movlw 0xF1;upper bound of the PWM range
     cpfsgt T_PWM_H, A ; goto lower bound check if in range
-    goto clamp_PWM_Lowbound
+    goto clamp_PWM_highbound
     
     movwf T_PWM_H, A ; clamping the upper byte 
     movlw 0x00
-    movwf T_PWM_L
+    movwf T_PWM_L, A
     ;NEED TO ADD UPPER BOUND FOR THE LOWERBYTLE???
-clamp_PWM_Lowbound:
-    movlw 0xA1;upper bound of the PWM range low byte
+    movff old_temp_H, temp_H, A    
+    movff old_temp_L, temp_L, A
+clamp_PWM_highbound:
+    movlw 0xB1;upper bound of the PWM range low byte
     cpfslt T_PWM_H, A ; goto lower bound check if in range
     return
     
     movwf T_PWM_H, A ; clamping the upper byte 
     movlw 0x00
-    movwf T_PWM_L
+    movwf T_PWM_L, A
+    movff old_temp_H, temp_H, A    
+    movff old_temp_L, temp_L, A
     return
 
 calc_loop:
@@ -173,7 +184,7 @@ calc_loop:
     call Theta_signed_calc
     call Proportional_Calc
     call Theta_calc
-    ;call clamp_PWM_Highbound
+    call clamp_PWM_lowbound
     ;movf T_PWM_H, W , A; need to make adc values for both 1 and 2 upadte.
     ;call UART_Transmit_Byte
     ;movf T_PWM_L, W, A
