@@ -2,6 +2,7 @@
     global  Setup_pwm, generate_pulse, interrupt
 extrn	LCD_Setup, LCD_Write_Message, LCD_Write_Hex, LCD_delay_ms
 extrn	T_PWM_L, T_PWM_H
+extrn	UART_Setup, UART_Transmit_Message, UART_Transmit_Byte  ; external uart subroutines
     ;take a2 byte ipnut
     ;mpa the input between 1 and 2 ms
     ;raise portd high
@@ -70,11 +71,10 @@ generate_pulse:
     ;subwf pulse_width_low, a
     ;movwf TMR1L, A ;move timer lnegth to clock
     ;movwf pulse_width_high
-    ;movlw 0xB1
+    ;movlw 0xD1
     ;movwf TMR1H, A
     ;movlw 0x00
     ;movwf TMR1L
-    
     movff T_PWM_H, TMR1H, A
     movff T_PWM_L, TMR1L, A
     

@@ -20,11 +20,12 @@ psect	udata_acs   ; reserve data space in access ram
     temp_H: ds 1  ; q8.8
     temp_L: ds 1
     Temp: ds 1
+    sign: ds 1
     
 psect	calculation_code, class=CODE
 
 Setup_Calc:
-    movlw 0xC0
+    movlw 0x01
     movwf Kp_fixed, A
     
     movlw 0xD1 ; setting up the inital angle value high byte
@@ -65,13 +66,26 @@ Theta_signed_calc:
     movf    ADC_Value1_H, W, A      ; W = ADC1_H
     subwfb  ADC_Value0_H, W, A      ; W = ADC1_H - ADC0_H - borrow
     movwf   Theta_H, A              ; save high byte
-
     return
     
 Proportional_Calc:
-
+check_sign:
+    btfsc Theta_H, 7
+    goto Negatives
+Positives:
+    movlw 0x00
+    movwf sign    
     ; --- Multiply low byte ---
-    
+Negatives:
+    comf Theta_H, F
+    comf Theta_L, F
+    incfsz Theta_L
+    incf Theta_H
+    ;storing the sign
+    movlw 0x01
+    movwf sign
+    ;may need to store sign flag
+multiplicaiton:  
     movf    Theta_L, W, A
     mulwf   Kp_fixed, A       ; PRODL:PRODH = Theta_L * Kp_fixed
     movf    PRODL, W, A
@@ -84,7 +98,7 @@ Proportional_Calc:
     mulwf   Kp_fixed ,A      ; PRODL:PRODH = Theta_H * Kp_fixed
     addwf   Temp, W, A        ; add high byte from low*kp multiplication
     movwf   P_H, A            ; store high byte of proportional term
-
+;we need to chnage th sign back eventally
     return
     
 Theta_calc:
@@ -100,10 +114,11 @@ Theta_calc:
      
      movff T_PWM_L, temp_L, A ; moving the new pulse width to the temp registor to be used for the next step 
      movff T_PWM_H, temp_H, A 
+
     return
    
 clamp_PWM_H:
-    movlw 0xF1;upper bound of the PWM range
+    movlw 0xC1;upper bound of the PWM range
     cpfsgt T_PWM_H, A ; goto lower bound check if in range
     goto clamp_PWM_L
     
@@ -123,9 +138,6 @@ calc_loop:
     call Proportional_Calc
     call Theta_calc
     call clamp_PWM_H
-    movf T_PWM_H, W , A; need to make adc values for both 1 and 2 upadte.
-    call UART_Transmit_Byte
-
     ;movf ADC_Value1_L, W , A; need to make adc values for both 1 and 2 upadte.
     ;call UART_Transmit_Byte
     ;movf ADC_Value1_H, W, A
