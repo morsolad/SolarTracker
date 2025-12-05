@@ -160,6 +160,23 @@ Theta_signed_calc:
     movwf   Theta_H, A              ; save high byte
     return
  
+Theta_signed_calc_ratio:
+    ; subtract low byte
+    movlw   0x80
+    subwf   result_L, F, A      ; result_L = result_L - 0x80
+
+    ; subtract high byte with borrow
+    movlw   0x00
+    subwfb  result_H, F, A      ; result_H = result_H - 0 - borrow
+    
+    
+    movff result_H, Theta_H
+    movff result_L, Theta_L
+    return
+
+    
+    
+
 CompareThreshold:
     ;-----------------------------------------
     ; Deadzone threshold = 5
@@ -278,9 +295,9 @@ clamp_PWM_highbound:
 
 calc_loop:
     ;call calculate_ratios
-        ;DATA COLLECTION FOR VOLAGE OF PANEL:
-    ;DATA COLLECTION FOR VOLAGE OF PANEL:
+    ;call Theta_signed_calc_ratio
     call Theta_signed_calc
+    call CompareThreshold
     call Proportional_Calc
     call Theta_calc
     call clamp_PWM_lowbound
