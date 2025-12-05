@@ -14,9 +14,9 @@ Setup_pwm:
     movwf TRISD, A 
     
     
-    BSF INTCON, 7 ; global interupts on
-    BSF INTCON, 6 ; glbal peripherail interupts
-    BSF PIE1, 0 ; enable interrupts for timer 1
+    BSF INTCON, 7, A ; global interupts on
+    BSF INTCON, 6, A ; glbal peripherail interupts
+    BSF PIE1, 0, A ; enable interrupts for timer 1
    
     ; setup for timer 1 was on 11110000 
     movlw 00010000 ; prescaler 1:2, source FOSC/4
@@ -31,13 +31,13 @@ generate_pulse:
     movff T_PWM_L, TMR1L, A
     
     BSF T1CON,0 , A ; start timer 1
-    bsf LATD, 1 ; Set lat D pin 1 voltage high
+    bsf LATD, 1, A ; Set lat D pin 1 voltage high
 
     return
     
 interrupt:
     bcf PIR1, 0,  A ; clears timer 1 intterupt flag
-    bcf LATD, 1 ; Set lat D pin 1 voltage low
+    bcf LATD, 1, A ; Set lat D pin 1 voltage low
     bcf T1CON,0 , A ; stops timer 1
     retfie
     

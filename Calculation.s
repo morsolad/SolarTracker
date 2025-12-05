@@ -6,6 +6,16 @@ extrn	LCD_Setup, LCD_Write_Message, LCD_Write_Hex ; external LCD subroutines
 extrn	ADC_Value0_H, ADC_Value0_L, ADC_Value1_H, ADC_Value1_L
 
 psect	udata_acs   ; reserve data space in access ram
+	
+    decimal_H: ds 1
+    decimal_L: ds 1
+    int_H: ds 1
+    int_L: ds 1
+    result_H: ds 1
+    result_L: ds 1
+    sum_L: ds 1
+    sum_H: ds 1
+	
     counter:    ds 1    ; reserve one byte for a counter variable
     adc_trans: ds 2
     Theta_L: ds 1
@@ -36,28 +46,109 @@ Setup_Calc:
     movwf temp_L, A
     
 
-    ;movlw 0x00 ; setting up the inital angle value low byte
-    ;movwf ADC_Value0_L, A
+    movlw 0x10 ; setting up the inital angle value low byte
+    movwf ADC_Value0_L, A
 
-    ;movlw 0x00 ; setting up the inital angle value low byte
-    ;movwf ADC_Value0_H, A
+    movlw 0x10 ; setting up the inital angle value low byte
+    movwf ADC_Value0_H, A
 
-    ;movlw 0x10 ; setting up the inital angle value low byte
-    ;movwf ADC_Value1_L, A
+    movlw 0x10 ; setting up the inital angle value low byte
+    movwf ADC_Value1_L, A
 
-    ;movlw 0x10 ; setting up the inital angle value low byte
-    ;movwf ADC_Value1_H, A
+    movlw 0x10 ; setting up the inital angle value low byte
+    movwf ADC_Value1_H, A
     return
 
 
 ;ADC values are 12 bit right justified
 ;just doing interger maths atm
     
+ ; we take the adc vlaues as q1
+ ; 
+    
+ 
+ 
+ 
+calculate_ratios:
+    ; --- add low bytes ---
+    movf    ADC_Value0_L, W, A
+    addwf   ADC_Value1_L, W, A
+    movwf   sum_L, A
+
+    ; --- add high bytes with carry ---
+    movf    ADC_Value0_H, W, A
+    addwfc  ADC_Value1_H, W, A
+    movwf   sum_H, A
+
+    movlw   0x10
+    movwf   counter, A
+    clrf    result_L, A
+    clrf    result_H, A
+    clrf    decimal_L, A
+    clrf    decimal_H, A
+
+    movff   ADC_Value0_H, int_H
+    movff   ADC_Value0_L, int_L
+
+division:
+    ; -------- 32-bit left shift: decimal_L ? decimal_H ? int_L ? int_H
+    rlcf    decimal_L, F, A
+    rlcf    decimal_H, F, A
+    rlcf    int_L,     F, A
+    rlcf    int_H,     F, A
+
+    ; -------- shift quotient left
+    rlcf    result_L, F, A
+    rlcf    result_H, F, A
+
+    ; -------- compare int_H:int_L >= sum_H:sum_L
+
+    ; high-byte compare: compute int_H - sum_H
+    movf    sum_H, W, A
+    subwf   int_H, W, A          ; W = int_H - sum_H
+
+    ; if C = 1 ? int_H >= sum_H
+    btfsc   STATUS, 0            ; carry bit
+    bra     HighGE               ; int_H > sum_H ? subtract allowed
+
+    ; if C = 0 AND Z = 0 ? int_H < sum_H ? no subtract
+    btfsc   STATUS, 2            ; zero bit?
+    bra     HighEqual            ; equal ? check low byte
+    bra     No_Subtract
+
+HighEqual:
+    ; high bytes equal, now compare low bytes
+    movf    sum_L, W, A
+    subwf   int_L, W, A          ; W = int_L - sum_L
+
+    btfsc   STATUS, 0            ; C = 1 ? int_L >= sum_L
+    bra     Do_Subtract
+    bra     No_Subtract
+
+HighGE:
+    ; int_H > sum_H, so subtraction must happen
+    bra     Do_Subtract
+
+Do_Subtract:
+    movf    sum_L, W, A
+    subwf   int_L, F, A
+    movf    sum_H, W, A
+    subwfb  int_H, F, A
+
+    ; set quotient bit
+    bsf     result_L, 0, A
+
+No_Subtract:
+    decfsz  counter, F, A
+    bra     division
+
+    return
     
     
-
-
+ 
 Theta_signed_calc:
+        
+    ;DATA COLLECTION FOR VOLAGE OF PANEL:
     ; --- subtract low byte ---
     movf    ADC_Value1_L, W, A      ; W = ADC1_L
     subwf   ADC_Value0_L, W  ,A    ; W = ADC1_L - ADC0_L
@@ -186,6 +277,9 @@ clamp_PWM_highbound:
     return
 
 calc_loop:
+    ;call calculate_ratios
+        ;DATA COLLECTION FOR VOLAGE OF PANEL:
+    ;DATA COLLECTION FOR VOLAGE OF PANEL:
     call Theta_signed_calc
     call Proportional_Calc
     call Theta_calc
