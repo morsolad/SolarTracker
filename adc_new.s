@@ -14,6 +14,9 @@ psect	udata_acs   ; reserve data space in access ram
     ADC_Value0_L: ds 1
     ADC_Value1_H: ds 1
     ADC_Value1_L: ds 1
+    sum_H: ds 1
+    sum_M: ds 1
+    sum_L: ds 1
     
 psect	adc_code, class=CODE
    
@@ -22,7 +25,7 @@ ADC_Setup:
 	bsf	TRISA, PORTA_RA0_POSN, A  ; pin RA0==AN0 input
 	;bsf	TRISA, PORTA_RA1_POSN, A ; pin RA1=AN1 input
 	movlb	0x0f
-	bsf	ANCON0, 0   ;ANSEL0;, 0	    ; set AN0 to analog
+	bsf	ANCON0, 0, A   ;ANSEL0;, 0	    ; set AN0 to analog
 	;bsf	ANCON0, 1    ;bsf	ANSEL0, 1   ; set AN1 to analog
 	movlb	0x04
 	;movlw   0x01	    ; select AN0 for measurement
@@ -43,6 +46,15 @@ ADC_Read:
 	call adc_loop
 	movff   ADRESH, ADC_Value0_H, A
 	movff   ADRESL, ADC_Value0_L, A ; ADRESL is the ouput registor from the ADC
+	
+	
+	;DATA COLLECTION FOR VOLTAGE OF PANEL:WILL NEED ADC 3
+	;movf T_PWM_H, W , A
+	;call UART_Transmit_Byte
+	;movf T_PWM_L, W, A
+	;call UART_Transmit_Byte
+    
+    
 	return
 
 ADC_Read_1:
@@ -74,11 +86,11 @@ ADC_transmit:
     movf	ADC_Value0_L, W, A
     call	LCD_Write_Hex
 
-   ; call	ADC_Read_1
-    ;movf	ADRESH, W, A
-    ;call	LCD_Write_Hex
-    ;movf	ADRESL, W, A
-    ;call	LCD_Write_Hex
+    call	ADC_Read_1
+    movf	ADRESH, W, A
+    call	LCD_Write_Hex
+    movf	ADRESL, W, A
+    call	LCD_Write_Hex
     
     
     
@@ -88,4 +100,21 @@ ADC_transmit:
     ;goto	ADC_transmit		; goto current line in code
     return
 	
+    
+    Theta_sum_calc:
+    movlw 0x64
+    movwf counter
+    loop_sum:
+    ; --- add low bytes ---
+    movf    ADC_Value0_L, W , A  ; W = ADC1_L
+    addwf   ADC_Value1_L, W , A    ; W = ADC1_L + ADC0_L
+    movwf   sum_L, A            ; store low byte
+
+    ; --- add high bytes with carry ---
+    movf    ADC_Value0_H, W, A  ; W = ADC1_H
+    addwfc  ADC_Value1_H, W, A      ; W = ADC1_H + ADC0_H + carry from low byte
+    movwf  sum_H, A             ; store high byte
+        
+    return
+
 end

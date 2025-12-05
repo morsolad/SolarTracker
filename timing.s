@@ -39,8 +39,18 @@ WaitOverflow:
     bcf T0CON,7, A   ; stop clcok
     bcf INTCON, 2, A ; clear timer flag
     call ADC_Read
+    
+    
+    ;DATA COLLECTION FOR VOLAGE OF PANEL:
+    ;movf T_PWM_H, W , A
+    ;call UART_Transmit_Byte
+    ;movf T_PWM_L, W, A
+    ;call UART_Transmit_Byte
+    
+    
+    
+    
     call ADC_Read_1
-    ;call ADC_transmit
     call calc_loop
     call Setup_pwm
     call generate_pulse

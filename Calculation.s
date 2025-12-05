@@ -10,8 +10,6 @@ psect	udata_acs   ; reserve data space in access ram
     adc_trans: ds 2
     Theta_L: ds 1
     Theta_H: ds 1
-    sum_H: ds 1
-    sum_L: ds 1
     P_L: ds 1
     P_H: ds 1
     Kp_fixed: ds 1
@@ -20,6 +18,7 @@ psect	udata_acs   ; reserve data space in access ram
     temp_H: ds 1  ; q8.8
     temp_L: ds 1
     Temp: ds 1
+    Temp2: ds 1
     sign: ds 1
     old_temp_L: ds 1
     old_temp_H: ds 1
@@ -56,18 +55,6 @@ Setup_Calc:
     
     
     
-Theta_sum_calc:
-    ; --- add low bytes ---
-    movf    ADC_Value0_L, W , A  ; W = ADC1_L
-    addwf   ADC_Value1_L, W , A    ; W = ADC1_L + ADC0_L
-    movwf   sum_L, A            ; store low byte
-
-    ; --- add high bytes with carry ---
-    movf    ADC_Value0_H, W, A  ; W = ADC1_H
-    addwfc  ADC_Value1_H, W, A      ; W = ADC1_H + ADC0_H + carry from low byte
-    movwf  sum_H, A             ; store high byte
-        
-    return
 
 
 Theta_signed_calc:
@@ -80,6 +67,24 @@ Theta_signed_calc:
     movf    ADC_Value1_H, W, A      ; W = ADC1_H
     subwfb  ADC_Value0_H, W, A      ; W = ADC1_H - ADC0_H - borrow
     movwf   Theta_H, A              ; save high byte
+    return
+ 
+CompareThreshold:
+    ;-----------------------------------------
+    ; Deadzone threshold = 5
+    ;-----------------------------------------
+    movlw   0x00
+    cpfseq  Theta_H, A             ; high byte must be 0
+    goto DZ_Exit                  ; abs >= 256 ? outside DZ
+
+    movlw   0xFA
+    cpfslt  Theta_L, A               ; skip if Temp < 5
+    goto DZ_Exit                  ; outside DZ
+
+    clrf    Theta_H, A
+    clrf    Theta_L, A
+
+DZ_Exit:
     return
     
 Proportional_Calc:
@@ -103,6 +108,7 @@ Negatives:
     movwf sign, A
     ;may need to store sign flag
 multiplication:  
+    call CompareThreshold
     movf    Theta_L, W, A
     mulwf   Kp_fixed, A       ; PRODL:PRODH = Theta_L * Kp_fixed
     movf    PRODL, W, A
@@ -180,15 +186,13 @@ clamp_PWM_highbound:
     return
 
 calc_loop:
-    call Theta_sum_calc
     call Theta_signed_calc
     call Proportional_Calc
     call Theta_calc
     call clamp_PWM_lowbound
-    ;movf T_PWM_H, W , A; need to make adc values for both 1 and 2 upadte.
-    ;call UART_Transmit_Byte
-    ;movf T_PWM_L, W, A
-    ;call UART_Transmit_Byte
+
+    
+
     
     ;goto	ADC_transmit		; goto current line in code
     ;movff   ADC_Value1_L, ADRESH
