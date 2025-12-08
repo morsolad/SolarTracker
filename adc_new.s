@@ -14,9 +14,8 @@ psect	udata_acs   ; reserve data space in access ram
     ADC_Value0_L: ds 1
     ADC_Value1_H: ds 1
     ADC_Value1_L: ds 1
-    sum_H: ds 1
-    sum_M: ds 1
-    sum_L: ds 1
+    panel_H: ds 1
+    panel_L: ds 1
     
 psect	adc_code, class=CODE
    
@@ -66,6 +65,15 @@ ADC_Read_1:
 	movff   ADRESL, ADC_Value1_L , A
 	return
 
+panel_read:
+	movlw   0x09	    ; select AN0 for measurement
+	movwf   ADCON0, A   ; and turn ADC on
+	bsf	GO	    ; Start conversion by setting GO bit in ADCON0
+	call adc_loop
+	movff   ADRESH, ADC_Value1_H, A
+	movff   ADRESL, ADC_Value1_L , A
+	return
+
 adc_loop:
 	btfsc   GO	    ; check to see if finished
 	bra	adc_loop
@@ -101,20 +109,4 @@ ADC_transmit:
     return
 	
     
-    Theta_sum_calc:
-    movlw 0x64
-    movwf counter
-    loop_sum:
-    ; --- add low bytes ---
-    movf    ADC_Value0_L, W , A  ; W = ADC1_L
-    addwf   ADC_Value1_L, W , A    ; W = ADC1_L + ADC0_L
-    movwf   sum_L, A            ; store low byte
-
-    ; --- add high bytes with carry ---
-    movf    ADC_Value0_H, W, A  ; W = ADC1_H
-    addwfc  ADC_Value1_H, W, A      ; W = ADC1_H + ADC0_H + carry from low byte
-    movwf  sum_H, A             ; store high byte
-        
-    return
-
 end
