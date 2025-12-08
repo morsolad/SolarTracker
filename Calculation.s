@@ -337,6 +337,8 @@ clamp_PWM_highbound:
 Intergral_part:
     call ADC_Sum
     call Theta_signed_calc_ratio
+    movlw 0x01
+    movwf Kp_fixed
     call Proportional_Calc
     call Intergral_term 
     return
@@ -344,6 +346,8 @@ Intergral_part:
     
     
 Proportional_Part:
+    movlw 0x01
+    movwf Kp_fixed
     call Proportional_Calc   
     return
     
