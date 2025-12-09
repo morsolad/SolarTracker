@@ -173,6 +173,13 @@ Theta_signed_calc_ratio:
     
     movff result_H, Theta_H
     movff result_L, Theta_L
+    
+    comf Theta_L, F, A
+    comf Theta_H, F, A    
+    movlw 0x01
+    addwf Theta_L, F,A
+    movlw 0x00
+    addwfc Theta_H, F, A
     return
 
     
@@ -256,7 +263,7 @@ Check_Deadzone:
     cpfseq  Theta_H, A             ; high byte must be 0
     goto DZ_Exit                  ; abs >= 256 ? outside DZ
 
-    movlw   0x04
+    movlw   0x08
     cpfslt  Theta_L, A               ; skip if Temp < 5
     goto DZ_Exit                  ; outside DZ
 
@@ -334,11 +341,11 @@ clamp_PWM_highbound:
     
 Intergral_part:
     call ADC_Sum
-    movf result_H, W , A
-    call UART_Transmit_Byte
-    movf result_L, W, A
-    call UART_Transmit_Byte
     call Theta_signed_calc_ratio
+    movf Theta_H, W , A
+    call UART_Transmit_Byte
+    movf Theta_L, W, A
+    call UART_Transmit_Byte
     movlw 0x05
     movwf Kp_fixed, A
     call Proportional_Calc
