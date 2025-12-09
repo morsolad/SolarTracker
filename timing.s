@@ -10,23 +10,16 @@ psect udata_acs
 psect	pwm_code, class=CODE
 
 Setup_clock: 
-    ;movlw 11110000          ; prescaler 1:2 ? adjust if needed
-    ;movwf T1CON ,A
-    
-    call Setup_pwm
-    movlw 0x13; prescaler 1:2 ? adjust if needed
+
+    movlw 0x12	    ; prescaler 1:16 , 1:8 also achieves same effect 
     movwf T0CON ,A
-    
-    ;movlw 01110000   ; 16 MHz HFINTOSC GPT CODE
-    ;movwf OSCCON, A
-    
+
+    ; setting port F for output
     movlw 0x00
     movwf TRISF, A
     return
 
 clock_loop:
-    ;BCF T1CON,0
-    ;BCF T0CON
     movlw 0xB2  
     movwf TMR0H, A
     movlw 0x00
@@ -38,27 +31,18 @@ WaitOverflow:
     bra     WaitOverflow
     bcf T0CON,7, A   ; stop clcok
     bcf INTCON, 2, A ; clear timer flag
-    call ADC_Read
-    
-    
+    call ADC_Read   ; reading LDR vals for calcultion
+  
     ;DATA COLLECTION FOR VOLAGE OF PANEL:
     ;movf T_PWM_H, W , A
     ;call UART_Transmit_Byte
     ;movf T_PWM_L, W, A
     ;call UART_Transmit_Byte
-    
-    
-    
-    
-    call ADC_Read_1
-    call calc_loop
-    call Setup_pwm
+  
+    call ADC_Read_1	; reading LDR vals for calcultion
+    call calc_loop  ; performing calculation 
     call generate_pulse
-
-    
-    
-    
-    
+ 
     movlw 0x00  ;clear the clcok timer length 
     movwf TMR0H, A
     movlw 0x00

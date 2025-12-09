@@ -29,12 +29,12 @@ setup:	bcf	CFGS	; point to Flash program memory
 	call	UART_Setup	; setup UART
 	call	LCD_Setup	; setup UART
 	call	ADC_Setup	; setup ADC
-	call	Setup_Calc
+	call	Setup_pwm	; setup PWM module
+	call	Setup_Calc	; setup Calculation module
+	call	Setup_clock	; setup timing module
 	goto	start
 	
 	; ******* Main programme ****************************************
 start: 	
-
-   call Setup_clock
    call clock_loop
 

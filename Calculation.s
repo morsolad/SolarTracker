@@ -238,9 +238,7 @@ sign_revert:
     addwf P_L, F,A
     movlw 0x00
     addwfc P_H, F, A
-    
-    
-    
+ 
     ;converting the error back to it origional sign for use in the proportional term
     comf Theta_L, F, A
     comf Theta_H, F, A    
