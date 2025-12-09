@@ -1,7 +1,7 @@
 #include <xc.inc>
     global  Setup_clock, clock_loop
     extrn	Setup_pwm, generate_pulse
-    extrn	ADC_Setup, ADC_Read, ADC_Read_1,  ADC_transmit
+    extrn	ADC_Setup, ADC_Read, ADC_Read_1, panel_read
     extrn	calc_loop
 psect udata_acs
     pulse_width_low: ds 1
@@ -24,28 +24,31 @@ clock_loop:
     
     BSF T0CON,7 , A ; start timer 0
 
+    
+    ;reading the LDR values
+    call ADC_Read   ; reading LDR vals for calcultion
+    call ADC_Read_1	; reading LDR vals for calcultion
+    ;call panel_read ; data collection from solar pannel
+    
+    call calc_loop  ; performing calculation 
+    call generate_pulse ; generating the PWM pulse according to the pi calc
 WaitOverflow:
     btfss   INTCON,2, A
     bra     WaitOverflow
+    
+    
     bcf T0CON,7, A   ; stop clcok
-    bcf INTCON, 2, A ; clear timer flag
-    call ADC_Read   ; reading LDR vals for calcultion
-  
-    ;DATA COLLECTION FOR VOLAGE OF PANEL:
-    ;movf T_PWM_H, W , A
-    ;call UART_Transmit_Byte
-    ;movf T_PWM_L, W, A
-    ;call UART_Transmit_Byte
-  
-    call ADC_Read_1	; reading LDR vals for calcultion
-    call calc_loop  ; performing calculation 
-    call generate_pulse
+    bcf INTCON, 2, A ; clear timer overflow flag
  
-    movlw 0x00  ;clear the clcok timer length 
+    
+    ;clear the clcok timer length 
+    movlw 0x00 
     movwf TMR0H, A
     movlw 0x00
     movwf TMR0L, A
-    bra clock_loop
+    
+    ;repeat the loop
+    bra clock_loop; 
     
     
     end

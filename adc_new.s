@@ -1,6 +1,6 @@
 #include <xc.inc>
 
-global  ADC_Setup, ADC_Read,ADC_Read_1, ADC_transmit, ADC_Value0_H, ADC_Value0_L, ADC_Value1_H, ADC_Value1_L 
+global  ADC_Setup, ADC_Read,ADC_Read_1, ADC_Value0_H, ADC_Value0_L, ADC_Value1_H, ADC_Value1_L, panel_read 
 extrn	UART_Setup, UART_Transmit_Message,UART_Transmit_Byte  ; external uart subroutines
 extrn	LCD_Setup, LCD_Write_Message, LCD_Write_Hex, LCD_delay_x4us, LCD_delay_ms ; external LCD subroutines    
     
@@ -45,15 +45,6 @@ ADC_Read:
 	call adc_loop
 	movff   ADRESH, ADC_Value0_H, A
 	movff   ADRESL, ADC_Value0_L, A ; ADRESL is the ouput registor from the ADC
-	
-	
-	;DATA COLLECTION FOR VOLTAGE OF PANEL:WILL NEED ADC 3
-	;movf T_PWM_H, W , A
-	;call UART_Transmit_Byte
-	;movf T_PWM_L, W, A
-	;call UART_Transmit_Byte
-    
-    
 	return
 
 ADC_Read_1:
@@ -72,41 +63,19 @@ panel_read:
 	call adc_loop
 	movff   ADRESH, ADC_Value1_H, A
 	movff   ADRESL, ADC_Value1_L , A
+	
+	
+	;DATA COLLECTION FOR VOLTAGE OF PANEL:WILL NEED ADC 3
+	movf ADC_Value1_H, W , A
+	call UART_Transmit_Byte
+	movf ADC_Value1_L, W, A
+	call UART_Transmit_Byte
+    
 	return
 
 adc_loop:
 	btfsc   GO	    ; check to see if finished
 	bra	adc_loop
 	return
-ADC_transmit:		
-    call ADC_Read
-    movf ADC_Value0_H, W, A
-    call UART_Transmit_Byte
-    movf ADC_Value0_L, W, A
-    call UART_Transmit_Byte
-    
-    
-    
-    
-    
-    movf	ADC_Value0_H, W, A
-    call	LCD_Write_Hex
-    movf	ADC_Value0_L, W, A
-    call	LCD_Write_Hex
-
-    call	ADC_Read_1
-    movf	ADRESH, W, A
-    call	LCD_Write_Hex
-    movf	ADRESL, W, A
-    call	LCD_Write_Hex
-    
-    
-    
-    ;lfsr	2, ADC_Value0_L
-    ;movlw	ADC_Value0_L	; output message to UART
-    ;call	UART_Transmit_Message
-    ;goto	ADC_transmit		; goto current line in code
-    return
-	
     
 end

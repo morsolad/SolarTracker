@@ -2,7 +2,7 @@
 
 extrn	UART_Setup, UART_Transmit_Message  ; external uart subroutines
 extrn	LCD_Setup, LCD_Write_Message, LCD_Write_Hex, LCD_delay_ms ; external LCD subroutines
-extrn	ADC_Setup, ADC_Read, ADC_transmit		   ; external ADC subroutines
+extrn	ADC_Setup, ADC_Read		   ; external ADC subroutines
 extrn	Setup_pwm, generate_pulse, interrupt
 extrn   Setup_clock, clock_loop
 extrn   Setup_Calc

@@ -256,7 +256,7 @@ Check_Deadzone:
     cpfseq  Theta_H, A             ; high byte must be 0
     goto DZ_Exit                  ; abs >= 256 ? outside DZ
 
-    movlw   0x15
+    movlw   0x10
     cpfslt  Theta_L, A               ; skip if Temp < 5
     goto DZ_Exit                  ; outside DZ
 
@@ -336,7 +336,7 @@ Intergral_part:
     call ADC_Sum
     call Theta_signed_calc_ratio
     movlw 0x01
-    movwf Kp_fixed
+    movwf Kp_fixed, A
     call Proportional_Calc
     call Intergral_term 
     return
@@ -344,15 +344,15 @@ Intergral_part:
     
     
 Proportional_Part:
-    movlw 0x01
-    movwf Kp_fixed
+    movlw 0xFF
+    movwf Kp_fixed, A
     call Proportional_Calc   
     return
     
     
 calc_loop:
     call Intergral_part
-    call Proportional_Part
+    ;call Proportional_Part
     call clamp_PWM_and_anti_windup   
     
     ;goto	ADC_transmit		; goto current line in code
