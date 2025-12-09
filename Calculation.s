@@ -46,7 +46,7 @@ psect	udata_acs   ; reserve data space in access ram
 psect	calculation_code, class=CODE
 
 Setup_Calc:
-    movlw 0x05
+    movlw 0x01
     movwf Kp_fixed, A
     
     movlw 0xD1 ; setting up the inital angle value high byte
@@ -256,7 +256,7 @@ Check_Deadzone:
     cpfseq  Theta_H, A             ; high byte must be 0
     goto DZ_Exit                  ; abs >= 256 ? outside DZ
 
-    movlw   0x10
+    movlw   0x04
     cpfslt  Theta_L, A               ; skip if Temp < 5
     goto DZ_Exit                  ; outside DZ
 
@@ -334,8 +334,12 @@ clamp_PWM_highbound:
     
 Intergral_part:
     call ADC_Sum
+    movf result_H, W , A
+    call UART_Transmit_Byte
+    movf result_L, W, A
+    call UART_Transmit_Byte
     call Theta_signed_calc_ratio
-    movlw 0x01
+    movlw 0x05
     movwf Kp_fixed, A
     call Proportional_Calc
     call Intergral_term 
@@ -344,7 +348,7 @@ Intergral_part:
     
     
 Proportional_Part:
-    movlw 0xFF
+    movlw 0x05
     movwf Kp_fixed, A
     call Proportional_Calc   
     return
