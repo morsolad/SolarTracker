@@ -2,7 +2,7 @@
     global  Setup_clock, clock_loop
     extrn	Setup_pwm, generate_pulse
     extrn	ADC_Setup, ADC_Read, ADC_Read_1, panel_read
-    extrn	calc_loop
+    extrn	calc_loop, Setup_Calc
 psect udata_acs
     pulse_width_low: ds 1
     pulse_width_high: ds 1
@@ -29,7 +29,7 @@ clock_loop:
     call ADC_Read   ; reading LDR vals for calcultion
     call ADC_Read_1	; reading LDR vals for calcultion
     ;call panel_read ; data collection from solar pannel
-    
+    ;all Setup_Calc
     call calc_loop  ; performing calculation 
     call generate_pulse ; generating the PWM pulse according to the pi calc
 WaitOverflow:

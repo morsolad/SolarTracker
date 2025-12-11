@@ -54,6 +54,7 @@ Setup_Calc:
 
     movlw 0x00 ; setting up the inital angle value low byte
     movwf temp_L, A
+    
     return
  
     
@@ -61,6 +62,15 @@ Setup_Calc:
     
 
 ADC_Sum:
+    ;movlw 0x00
+    ;movwf ADC_Value0_L, A
+    
+    ;movlw 0x00
+    ;movwf ADC_Value0_H, A
+    ;movlw 0xFF
+    ;movwf ADC_Value1_L, A
+    ;movlw 0xFF
+    ;movwf ADC_Value1_H, A
     ;add low bytes of ADC togeather
     movf    ADC_Value0_L, W, A
     addwf   ADC_Value1_L, W, A
@@ -71,7 +81,6 @@ ADC_Sum:
     addwfc  ADC_Value1_H, W, A
     movwf   sum_H, A
 
-    
     ;setup for the division routine
     movlw   0x10 ; moving 16 to the counter to count down from so we get 16 bits total
     movwf   counter, A
@@ -292,9 +301,12 @@ Intergral_term:
      movf temp_H,W,  A ;adding the high byte of the step to the old pulse width
      addwfc P_H, W, A
      movwf T_PWM_H, A
- 
+     
      movff T_PWM_L, temp_L, A ; moving the new pulse width to the temp registor to be used for the next step   
      movff T_PWM_H, temp_H, A 
+     
+     btfsc   STATUS, 0
+     bra limit
      
     return
     
@@ -304,11 +316,21 @@ Proportional_term_addon:
      addwf P_L, W, A
      movwf T_PWM_L, A
  
-     movf T_PWM_L,W,  A ;adding the high byte of the step to the old pulse width
+     movf T_PWM_H,W,  A ;adding the high byte of the step to the old pulse width
      addwfc P_H, W, A
-     movwf T_PWM_H, A       
-    
+     movwf T_PWM_H, A
      
+     btfsc   STATUS, 0
+     bra limit
+     
+    movff T_PWM_H, temp_H, A    
+    movff T_PWM_L, temp_L, A
+    
+limit:
+     movlw 0xE8;upper bound of the PWM range
+     movwf T_PWM_H, A ; clamping the upper byte 
+     movlw 0x00
+     movwf T_PWM_L, A	
      
      
 ; its this way round as a larger preload means a shorter timer and therefore a lower bound
@@ -341,12 +363,9 @@ clamp_PWM_highbound:
     
 Intergral_part:
     call ADC_Sum
+	;DATA COLLECTION FOR VOLTAGE OF PANEL:WILL NEED ADC 3
     call Theta_signed_calc_ratio
-    movf Theta_H, W , A
-    call UART_Transmit_Byte
-    movf Theta_L, W, A
-    call UART_Transmit_Byte
-    movlw 0x05
+    movlw 0x01
     movwf Kp_fixed, A
     call Proportional_Calc
     call Intergral_term 
@@ -362,8 +381,9 @@ Proportional_Part:
     
     
 calc_loop:
+    call Proportional_Part
+
     call Intergral_part
-    ;call Proportional_Part
     call clamp_PWM_and_anti_windup   
     
     ;goto	ADC_transmit		; goto current line in code
