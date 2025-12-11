@@ -23,15 +23,21 @@ clock_loop:
     movwf TMR0L, A
     
     BSF T0CON,7 , A ; start timer 0
-
-    
     ;reading the LDR values
     call ADC_Read   ; reading LDR vals for calcultion
     call ADC_Read_1	; reading LDR vals for calcultion
     ;call panel_read ; data collection from solar pannel
     ;all Setup_Calc
     call calc_loop  ; performing calculation 
+    
+    
+        
+    movlw 0xFF
+    movwf PORTE, A
     call generate_pulse ; generating the PWM pulse according to the pi calc
+    movlw 0x00
+    movwf PORTE, A
+    
 WaitOverflow:
     btfss   INTCON,2, A
     bra     WaitOverflow

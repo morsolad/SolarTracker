@@ -15,8 +15,6 @@ psect	udata_acs   ; reserve data space in access ram
     sum_H: ds 1
     Temp1: ds 1
     Temp2: ds 1    
-    diff_H: ds 1
-    diff_L: ds 1
     
     counter:    ds 1    ; reserve one byte for a counter variable
     
@@ -55,6 +53,10 @@ Setup_Calc:
 
     movlw 0x00 ; setting up the inital angle value low byte
     movwf temp_L, A
+    
+    movlw 0x00
+    movwf TRISE, A
+    
     
     return
  
@@ -145,10 +147,10 @@ Theta_signed_calc_ratio:
     subwfb  result_H, F, A      ; result_H = result_H - 0 - borrow
     
     
-    movf result_H, W , A
-    call UART_Transmit_Byte
-    movf result_L, W, A
-    call UART_Transmit_Byte 
+    ;movf result_H, W , A
+    ;call UART_Transmit_Byte
+    ;movf result_L, W, A
+    ;call UART_Transmit_Byte 
     
     
     
@@ -372,12 +374,29 @@ Proportional_Part:
     
 calc_loop:
 
+    movf ADC_Value0_H, W , a
+    call UART_Transmit_Byte
+    movf ADC_Value0_L, W, A
+    call UART_Transmit_Byte   
+
+    movf ADC_Value1_H, W , a
+    call UART_Transmit_Byte
+    movf ADC_Value1_L, W, A
+    call UART_Transmit_Byte   
+    ;movlw 0xFF
+    ;movwf PORTE, A
     
     call Proportional_Part
 
     call Intergral_part
     call clamp_PWM_and_anti_windup   
-        
+    movf T_PWM_H, W , a
+    call UART_Transmit_Byte
+    movf T_PWM_L, W, A
+    call UART_Transmit_Byte     
+    ;movlw 0x00
+    ;movwf PORTE, A
+       
     ;movf T_PWM_H, W , A
     ;call UART_Transmit_Byte
     ;movf T_PWM_L, W, A
