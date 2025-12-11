@@ -66,10 +66,10 @@ panel_read:
 	
 	
 	;DATA COLLECTION FOR VOLTAGE OF PANEL:WILL NEED ADC 3
-	movf ADC_Value1_H, W , A
-	call UART_Transmit_Byte
-	movf ADC_Value1_L, W, A
-	call UART_Transmit_Byte
+	;movf ADC_Value1_H, W , A
+	;call UART_Transmit_Byte
+	;movf ADC_Value1_L, W, A
+	;call UART_Transmit_Byte
     
 	return
 

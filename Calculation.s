@@ -15,7 +15,8 @@ psect	udata_acs   ; reserve data space in access ram
     sum_H: ds 1
     Temp1: ds 1
     Temp2: ds 1    
-    
+    diff_H: ds 1
+    diff_L: ds 1
     
     counter:    ds 1    ; reserve one byte for a counter variable
     
@@ -62,111 +63,75 @@ Setup_Calc:
     
 
 ADC_Sum:
-    ;movlw 0x00
-    ;movwf ADC_Value0_L, A
-    
-    ;movlw 0x00
-    ;movwf ADC_Value0_H, A
-    ;movlw 0xFF
-    ;movwf ADC_Value1_L, A
-    ;movlw 0xFF
-    ;movwf ADC_Value1_H, A
-    ;add low bytes of ADC togeather
+    ; Sum ADC values
     movf    ADC_Value0_L, W, A
     addwf   ADC_Value1_L, W, A
     movwf   sum_L, A
 
-    ;add high bytes of ADC with carry
     movf    ADC_Value0_H, W, A
     addwfc  ADC_Value1_H, W, A
     movwf   sum_H, A
 
-    ;setup for the division routine
-    movlw   0x10 ; moving 16 to the counter to count down from so we get 16 bits total
+Division_Start:
+    ; --- setup for division ---
+    movlw   0x10
     movwf   counter, A
-    
-    ;clearing the old memory used for division from last use
+
     clrf    result_L, A
     clrf    result_H, A
     clrf    decimal_L, A
     clrf    decimal_H, A
 
-    
- ;subroutine calculates the ratio of L/L+R and giveds the result in q8.8    
 division:
-    ; 32-bit left shift of the dividend, ADC_Value0_H:ADC_Value0_L:decimal_H:decimal_L
+    ; 32-bit left shift dividend: ADC0_H:ADC0_L:decimal_H:decimal_L
     rlcf    decimal_L, F, A
     rlcf    decimal_H, F, A
-    rlcf    ADC_Value0_L,     F, A
-    rlcf    ADC_Value0_H,     F, A
+    rlcf    ADC_Value0_L, F, A
+    rlcf    ADC_Value0_H, F, A
 
-    ; 16-bit left shift quotient, result_H:result_L 
+    ; 16-bit left shift quotient: result_H:result_L
     rlcf    result_L, F, A
     rlcf    result_H, F, A
-    
-    ;comparing if the divisor fits in the dividend
-    ;compare ADC_Value0_H:ADC_Value0_L >= sum_H:sum_L
 
-    ; high-byte compare: compute int_H - sum_H
+    ; Compare dividend >= divisor (ADC0_H:ADC0_L >= sum_H:sum_L)
     movf    sum_H, W, A
-    subwf   ADC_Value0_H, W, A 
-
-    ; if C = 1 int_H >= sum_H
-    btfsc   STATUS, 0, A            ; carry bit
-    bra     HighGE               ; int_H > sum_H subtract allowed
-
-    ; if C = 0 AND Z = 0 ? int_H < sum_H ? no subtract
-    btfsc   STATUS, 2, A            ; zero bit?
-    bra     HighEqual            ; equal ? check low byte
-    bra     No_Subtract
+    subwf   ADC_Value0_H, W, A
+    btfsc   STATUS, 0, A
+    goto    HighGE
+    btfsc   STATUS, 2, A
+    goto    HighEqual
+    goto    No_Subtract
 
 HighEqual:
-    ; high bytes equal, now compare low bytes
     movf    sum_L, W, A
-    subwf   ADC_Value0_L, W, A          ; W = int_L - sum_L
-
-    btfsc   STATUS, 0, A            ; C = 1 ? int_L >= sum_L
-    bra     Do_Subtract
-    bra     No_Subtract
+    subwf   ADC_Value0_L, W, A
+    btfsc   STATUS, 0, A
+    goto    Do_Subtract
+    goto    No_Subtract
 
 HighGE:
-    ; int_H > sum_H, so subtraction must happen
-    bra     Do_Subtract
+    goto    Do_Subtract
 
 Do_Subtract:
     movf    sum_L, W, A
     subwf   ADC_Value0_L, F, A
     movf    sum_H, W, A
     subwfb  ADC_Value0_H, F, A
-
-    ; set quotient bit
     bsf     result_L, 0, A
-
 No_Subtract:
     decfsz  counter, F, A
-    bra     division
+    goto    division
 
-    ; --- Convert Q16.0 result ? Q8.8 ---
-
-    ; result_H:result_L = Q16.0
-    ; Q8.8 = (Q16.0 >> 8)
-
-    ; Save original result (Q16.0)
+    ; Convert Q16.0 -> Q8.8
     movf    result_H, W, A
     movwf   Temp1, A
     movf    result_L, W, A
     movwf   Temp2, A
-
-    ; Right shift 8 bits:
-    ;  new_H = old_H >> 0  (becomes integer+frac)
-    ;  new_L = old_L >> 8  (always zero)
-    ;
-    ; Essentially: result_L = temp_H; result_H = 0
-
     movf    Temp1, W, A
     movwf   result_L, A
     clrf    result_H, A
     return
+
     
     
 ;subroutine calculates the error of the ratio from 0.5 in q8.8 ie 0x0080
@@ -180,8 +145,32 @@ Theta_signed_calc_ratio:
     subwfb  result_H, F, A      ; result_H = result_H - 0 - borrow
     
     
+    movf result_H, W , A
+    call UART_Transmit_Byte
+    movf result_L, W, A
+    call UART_Transmit_Byte 
+    
+    
+    
+    movlw 0x7F
+    cpfseq result_L, A
+    bra contine
+
+    movlw 0x00
+    movwf result_L, A 
+    
+
+    
+
+    
+
+    
+    
+    contine:
     movff result_H, Theta_H
     movff result_L, Theta_L
+    
+    
     
     comf Theta_L, F, A
     comf Theta_H, F, A    
@@ -189,6 +178,12 @@ Theta_signed_calc_ratio:
     addwf Theta_L, F,A
     movlw 0x00
     addwfc Theta_H, F, A
+    
+    
+    ;movf result_H, W , A
+    ;call UART_Transmit_Byte
+    ;movf result_L, W, A
+    ;call UART_Transmit_Byte
     return
 
     
@@ -272,7 +267,7 @@ Check_Deadzone:
     cpfseq  Theta_H, A             ; high byte must be 0
     goto DZ_Exit                  ; abs >= 256 ? outside DZ
 
-    movlw   0x08
+    movlw   0x07
     cpfslt  Theta_L, A               ; skip if Temp < 5
     goto DZ_Exit                  ; outside DZ
 
@@ -305,8 +300,8 @@ Intergral_term:
      movff T_PWM_L, temp_L, A ; moving the new pulse width to the temp registor to be used for the next step   
      movff T_PWM_H, temp_H, A 
      
-     btfsc   STATUS, 0
-     bra limit
+     ;btfsc   STATUS, 0
+     ;bra limit
      
     return
     
@@ -320,17 +315,12 @@ Proportional_term_addon:
      addwfc P_H, W, A
      movwf T_PWM_H, A
      
-     btfsc   STATUS, 0
-     bra limit
+     ;btfsc   STATUS, 0
+     ;bra limit
      
     movff T_PWM_H, temp_H, A    
     movff T_PWM_L, temp_L, A
-    
-limit:
-     movlw 0xE8;upper bound of the PWM range
-     movwf T_PWM_H, A ; clamping the upper byte 
-     movlw 0x00
-     movwf T_PWM_L, A	
+
      
      
 ; its this way round as a larger preload means a shorter timer and therefore a lower bound
@@ -346,7 +336,7 @@ clamp_PWM_and_anti_windup:
     movff old_temp_H, temp_H, A    
     movff old_temp_L, temp_L, A
 clamp_PWM_highbound:
-    movlw 0xB1;upper bound of the PWM range low byte
+    movlw 0xC1;upper bound of the PWM range low byte
     cpfslt T_PWM_H, A ; goto lower bound check if in range
     return
     
@@ -365,7 +355,7 @@ Intergral_part:
     call ADC_Sum
 	;DATA COLLECTION FOR VOLTAGE OF PANEL:WILL NEED ADC 3
     call Theta_signed_calc_ratio
-    movlw 0x01
+    movlw 0x02
     movwf Kp_fixed, A
     call Proportional_Calc
     call Intergral_term 
@@ -374,18 +364,24 @@ Intergral_part:
     
     
 Proportional_Part:
-    movlw 0x05
+    movlw 0x08
     movwf Kp_fixed, A
     call Proportional_Calc   
     return
     
     
 calc_loop:
+
+    
     call Proportional_Part
 
     call Intergral_part
     call clamp_PWM_and_anti_windup   
-    
+        
+    ;movf T_PWM_H, W , A
+    ;call UART_Transmit_Byte
+    ;movf T_PWM_L, W, A
+    ;call UART_Transmit_Byte
     ;goto	ADC_transmit		; goto current line in code
     ;movff   ADC_Value1_L, ADRESH
     ;movff   ADC_Value0_H, ADRESL

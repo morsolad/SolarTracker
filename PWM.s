@@ -1,6 +1,7 @@
 #include <xc.inc>
     global  Setup_pwm, generate_pulse, interrupt
 extrn	T_PWM_L, T_PWM_H
+    extrn UART_Transmit_Byte
     
 psect	pwm_code, class=CODE
 
