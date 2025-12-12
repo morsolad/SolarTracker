@@ -41,4 +41,3 @@ interrupt:
     bcf LATD, 1, A ; Set lat D pin 1 voltage low
     bcf T1CON,0 , A ; stops timer 1
     retfie
-    
