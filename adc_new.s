@@ -1,6 +1,6 @@
 #include <xc.inc>
 
-global  ADC_Setup, ADC_Read,ADC_Read_1, ADC_Value0_H, ADC_Value0_L, ADC_Value1_H, ADC_Value1_L, panel_read 
+global  ADC_Setup, ADC_Read,ADC_Read_1, ADC_Value0_H, ADC_Value0_L, ADC_Value1_H, ADC_Value1_L 
 extrn	UART_Setup, UART_Transmit_Message,UART_Transmit_Byte  ; external uart subroutines
 extrn	LCD_Setup, LCD_Write_Message, LCD_Write_Hex, LCD_delay_x4us, LCD_delay_ms ; external LCD subroutines    
     
@@ -55,24 +55,6 @@ ADC_Read_1:
 	movff   ADRESH, ADC_Value1_H, A
 	movff   ADRESL, ADC_Value1_L , A
 	return
-
-panel_read:
-	movlw   0x09	    ; select AN0 for measurement
-	movwf   ADCON0, A   ; and turn ADC on
-	bsf	GO	    ; Start conversion by setting GO bit in ADCON0
-	call adc_loop
-	movff   ADRESH, ADC_Value1_H, A
-	movff   ADRESL, ADC_Value1_L , A
-	
-	
-	;DATA COLLECTION FOR VOLTAGE OF PANEL:WILL NEED ADC 3
-	;movf ADC_Value1_H, W , A
-	;call UART_Transmit_Byte
-	;movf ADC_Value1_L, W, A
-	;call UART_Transmit_Byte
-    
-	return
-
 adc_loop:
 	btfsc   GO	    ; check to see if finished
 	bra	adc_loop

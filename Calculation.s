@@ -16,12 +16,7 @@ psect	udata_acs   ; reserve data space in access ram
     Temp1: ds 1
     Temp2: ds 1    
     
-    counter:    ds 1    ; reserve one byte for a counter variable
-    
-    
-    ; varibles the errors moved too so we dont need to recalculate
-    Theta_L: ds 1
-    Theta_H: ds 1
+    counter:    ds 1    ; reserve one byte for a counter variabl
     
     
     ;varible used in the multiplicatoin subroutine
@@ -45,18 +40,11 @@ psect	udata_acs   ; reserve data space in access ram
 psect	calculation_code, class=CODE
 
 Setup_Calc:
-    movlw 0x01
-    movwf Kp_fixed, A
-    
-    movlw 0xD1 ; setting up the inital angle value high byte
+    movlw 0xD4 ; setting up the inital timer preload value high byte
     movwf temp_H, A
 
-    movlw 0x00 ; setting up the inital angle value low byte
+    movlw 0x00 ; setting up the inital timer preload value low byte
     movwf temp_L, A
-    
-    movlw 0x00
-    movwf TRISE, A
-    
     
     return
  
@@ -65,7 +53,7 @@ Setup_Calc:
     
 
 ADC_Sum:
-    ; Sum ADC values
+    ; Suming the ADC values
     movf    ADC_Value0_L, W, A
     addwf   ADC_Value1_L, W, A
     movwf   sum_L, A
@@ -75,7 +63,7 @@ ADC_Sum:
     movwf   sum_H, A
 
 Division_Start:
-    ; --- setup for division ---
+    ; setup for division
     movlw   0x10
     movwf   counter, A
 
@@ -85,21 +73,21 @@ Division_Start:
     clrf    decimal_H, A
 
 division:
-    ; 32-bit left shift dividend: ADC0_H:ADC0_L:decimal_H:decimal_L
+    ; 32-bit left shift of: ADC0_H:ADC0_L:decimal_H:decimal_L
     rlcf    decimal_L, F, A
     rlcf    decimal_H, F, A
     rlcf    ADC_Value0_L, F, A
     rlcf    ADC_Value0_H, F, A
 
-    ; 16-bit left shift quotient: result_H:result_L
+    ; 16-bit left shift quotient of result_H:result_L
     rlcf    result_L, F, A
     rlcf    result_H, F, A
 
-    ; Compare dividend >= divisor (ADC0_H:ADC0_L >= sum_H:sum_L)
+    ; Compareing if ADC0_H:ADC0_L >= sum_H:sum_L
     movf    sum_H, W, A
     subwf   ADC_Value0_H, W, A
     btfsc   STATUS, 0, A
-    goto    HighGE
+    goto    Do_Subtract
     btfsc   STATUS, 2, A
     goto    HighEqual
     goto    No_Subtract
@@ -110,9 +98,6 @@ HighEqual:
     btfsc   STATUS, 0, A
     goto    Do_Subtract
     goto    No_Subtract
-
-HighGE:
-    goto    Do_Subtract
 
 Do_Subtract:
     movf    sum_L, W, A
@@ -137,114 +122,85 @@ No_Subtract:
     
     
 ;subroutine calculates the error of the ratio from 0.5 in q8.8 ie 0x0080
+    
 Theta_signed_calc_ratio:
-    ; subtract low byte
+    ;subtract 0.5 from low byte on the ratio
     movlw   0x80
-    subwf   result_L, F, A      ; result_L = result_L - 0x80
+    subwf   result_L, F, A
 
-    ; subtract high byte with borrow
+    ; subtract high byte of ratio with borrow
     movlw   0x00
-    subwfb  result_H, F, A      ; result_H = result_H - 0 - borrow
+    subwfb  result_H, F, A
     
     
-    ;movf result_H, W , A
-    ;call UART_Transmit_Byte
-    ;movf result_L, W, A
-    ;call UART_Transmit_Byte 
-    
-    
-    
+    ;Removing 0x7F from our vlaues as it occurs due to rounding and error from our division subroutine
     movlw 0x7F
     cpfseq result_L, A
     bra contine
 
     movlw 0x00
     movwf result_L, A 
-    
 
-    
 
-    
-
-    
-    
     contine:
-    movff result_H, Theta_H
-    movff result_L, Theta_L
-    
-    
-    
-    comf Theta_L, F, A
-    comf Theta_H, F, A    
+    ; reversing the sign as we want it too movw towards light
+    comf result_L, F, A
+    comf result_H, F, A    
     movlw 0x01
-    addwf Theta_L, F,A
+    addwf result_L, F,A
     movlw 0x00
-    addwfc Theta_H, F, A
-    
-    
-    ;movf result_H, W , A
-    ;call UART_Transmit_Byte
-    ;movf result_L, W, A
-    ;call UART_Transmit_Byte
+    addwfc result_H, F, A
     return
 
-    
+;subroutine calculates multiples the error by kp_fixed
 Proportional_Calc:
-check_sign:
-    btfsc Theta_H, 7, A
+
+check_sign: ; checking sign as we must do multiplication on absolute values
+    btfsc result_H, 7, A
     goto Negatives
 Positives:
+    ;storing the sign
     movlw 0x01
     movwf sign, A   
     goto multiplication
-    ; --- Multiply low byte ---
 Negatives:
-    comf Theta_L, F, A
-    comf Theta_H, F, A    
+    ;taking the absolute value
+    comf result_L, F, A
+    comf result_H, F, A    
     movlw 0x01
-    addwf Theta_L, F,A
+    addwf result_L, F,A
     movlw 0x00
-    addwfc Theta_H, F, A
+    addwfc result_H, F, A
     ;storing the sign
     movlw 0x00
     movwf sign, A
-    ;may need to store sign flag
-multiplication:  
-    call Check_Deadzone
-    movf    Theta_L, W, A
-    mulwf   Kp_fixed, A          ; PRODL:PRODH = Theta_L * Kp_fixed
-
+multiplication:
+    call Check_Deadzone ;checking the error is large enough tonot be noise
+    ; mulitply the low byte by Kp_fixed
+    movf    result_L, W, A
+    mulwf   Kp_fixed, A          
     movf    PRODL, W, A
-    movwf   P_L, A               ; fractional low byte
+    movwf   P_L, A              
     movf    PRODH, W, A
-    movwf   Temp, A              ; fractional high byte
+    movwf   Temp, A             
 
-    ; -------------------------
-    ; Multiply Theta_H * Kp
-    ; -------------------------
-    movf    Theta_H, W, A
-    mulwf   Kp_fixed, A          ; PRODL:PRODH = Theta_H * Kp_fixed
-
-    ; PRODL is the *low* byte of the integer contribution
-    ; PRODH is the *high* byte of the integer contribution
-
-    ; Add fractional carry into integer low byte
-    movf    Temp, W, A           ; HIGH(Theta_L * Kp)
-    addwf   PRODL, F, A          ; add into integer low byte
-                                 ; carry goes into PRODH automatically
-
-    ; Store corrected result
-    movf    PRODL, W, A
-    movwf   P_H, A               ; proper high byte for P now
-
-    movf    PRODH, W, A
-    movwf   Temp2, A             ; OPTIONAL: only if you need overflow
-                                 ; otherwise PRODH can be ignored
-;we need to chnage th sign back eventally also this can only do up to 16 bits if theres a carry we need anew space...  
-sign_revert:
-    btfsc   sign, 0,A
-    return
+    ; mulitply the high byte by Kp_fixed and add the high byte of the low byte multplication
+    movf    result_H, W, A
+    mulwf   Kp_fixed, A        
+    addwf    Temp, W, A       
     
+    ;Store the result in a new varible so we can reuse theta for other calculations 
+    movf    PRODL, W, A
+    movwf   P_H, A             
+
+    movf    PRODH, W, A
+    movwf   Temp2, A
+sign_revert:
+    ;checking the origional sign to negative if it was initally negative
+    btfsc   sign, 0,A
+    return; if positive initally return
+    
+    ;converting the product sign if negative
     comf P_L, F, A
     comf P_H, F, A    
     movlw 0x01
@@ -252,99 +208,113 @@ sign_revert:
     movlw 0x00
     addwfc P_H, F, A
  
-    ;converting the error back to it origional sign for use in the proportional term
-    comf Theta_L, F, A
-    comf Theta_H, F, A    
+    ;converting the error back to it origional sign for use again
+    comf result_L, F, A
+    comf result_H, F, A    
     movlw 0x01
-    addwf Theta_L, F,A
+    addwf result_L, F,A
     movlw 0x00
-    addwfc Theta_H, F, A
+    addwfc result_H, F, A
 
     return
 
     
 Check_Deadzone:
-    ; Deadzone threshold = 0x10
+    ; Deadzone threshold = 0x000D
+    
+    
+    ; checking if high byte is 0x00
     movlw   0x00
-    cpfseq  Theta_H, A             ; high byte must be 0
-    goto DZ_Exit                  ; abs >= 256 ? outside DZ
+    cpfseq  result_H, A
+    goto DZ_Exit         
 
-    movlw   0x07
-    cpfslt  Theta_L, A               ; skip if Temp < 5
-    goto DZ_Exit                  ; outside DZ
+    ; if high byte=0x00 checking if low byte is less than 0x0D
+    movlw   0x0D
+    cpfslt  result_L, A 
+    goto DZ_Exit
 
-    clrf    Theta_H, A
-    clrf    Theta_L, A
+    ; if less than 0x0D clear the values so they are not used
+    clrf    result_H, A
+    clrf    result_L, A
 
+; exit for after clearing or no deadzone needed
 DZ_Exit:
     return   
 
     
     
-    
+; this subrountine claculates the intergral contrbution for the PI    
 Intergral_term: 
-    ; P_H, P_L is q8.8 fixed point
+    
+    ;moving the current value of the pulse width to a varible to calculate with
      movff temp_L, old_temp_L, A
-     movf temp_L, W, A ; adding the low byte of the step to the old pulse width
-
-     addwf P_L, W, A
-     movwf T_PWM_L, A
- 
-     movlw 0x00
-
      movff temp_H, old_temp_H, A
+     ;adding the low byte of the calculated value to the old pulse width
+     movf temp_L, W, A 
+     addwf P_L, W, A
      
+     ;moving this value to the new pulse width
+     movwf T_PWM_L, A
      
-     movf temp_H,W,  A ;adding the high byte of the step to the old pulse width
+     ;clearing the  registor
+     movlw 0x00
+     
+     ;adding the high byte of the calculated value to the old pulse width
+     movf temp_H,W,  A
      addwfc P_H, W, A
+     
+     ;moving this value to the new pulse width
      movwf T_PWM_H, A
      
-     movff T_PWM_L, temp_L, A ; moving the new pulse width to the temp registor to be used for the next step   
+     
+     ; moving the new pulse width to the temp registor to be used for the next step  
+     movff T_PWM_L, temp_L, A 
      movff T_PWM_H, temp_H, A 
-     
-     ;btfsc   STATUS, 0
-     ;bra limit
-     
     return
     
 
 Proportional_term_addon:
+    
+    ; moving the pulse width and adding the low byte of the calculated proportional term
      movf T_PWM_L, W, A
      addwf P_L, W, A
      movwf T_PWM_L, A
  
-     movf T_PWM_H,W,  A ;adding the high byte of the step to the old pulse width
+     ;adding the high byte of the calculated proportional term to the pulse width
+     movf T_PWM_H,W,  A 
      addwfc P_H, W, A
      movwf T_PWM_H, A
      
-     ;btfsc   STATUS, 0
-     ;bra limit
      
-    movff T_PWM_H, temp_H, A    
-    movff T_PWM_L, temp_L, A
-
-     
-     
-; its this way round as a larger preload means a shorter timer and therefore a lower bound
 clamp_PWM_and_anti_windup:
-    movlw 0xE7;upper bound of the PWM range
-    cpfsgt T_PWM_H, A ; goto lower bound check if in range
-    goto clamp_PWM_highbound
+    movlw 0xE7 ;loading the upper bound of the timer preload, (smallest pulse)
+    cpfsgt T_PWM_H, A ; check if the high byte is greater than this
+    goto clamp_PWM_lowbound ; if lower check the lower bound of the preload
     
-    movwf T_PWM_H, A ; clamping the upper byte 
+    ;moving the upper bound ot the high byte of the pulse width (clamping)
+    movwf T_PWM_H, A
+    
+    ;moving 0x00 to the low byte
     movlw 0x00
     movwf T_PWM_L, A
-    ;NEED TO ADD UPPER BOUND FOR THE LOWERBYTLE???
+    
+    ; reverting the intergral term to the value it was before this term was added (anti-windup)
     movff old_temp_H, temp_H, A    
     movff old_temp_L, temp_L, A
-clamp_PWM_highbound:
-    movlw 0xC1;upper bound of the PWM range low byte
-    cpfslt T_PWM_H, A ; goto lower bound check if in range
-    return
+clamp_PWM_lowbound:
     
-    movwf T_PWM_H, A ; clamping the upper byte 
+    movlw 0xC1 ;loading the lower bound of the timer preload (longest pulse)
+    cpfslt T_PWM_H, A ;check if the high byte is less than this
+    return ; if less then return no clamping done
+    
+    ;moving the lower bound to the high byte of the pulse width (clamping)
+    movwf T_PWM_H, A 
+    
+    ;moving 0x00 to the low byte
     movlw 0x00
     movwf T_PWM_L, A
+    
+    ;reverting the intergral term to the value it was before this term was added (anti-windup)
     movff old_temp_H, temp_H, A    
     movff old_temp_L, temp_L, A
     return
@@ -354,58 +324,34 @@ clamp_PWM_highbound:
     
     
 Intergral_part:
+    ;calcualting the ratio of the 2 LDRs and computing its error from 0.5
     call ADC_Sum
-	;DATA COLLECTION FOR VOLTAGE OF PANEL:WILL NEED ADC 3
     call Theta_signed_calc_ratio
+    
+    ;loading in the factor for the Intergral contrbution 
     movlw 0x02
     movwf Kp_fixed, A
+    ;Multiplying the number and adding it to the sum of all previous intergrated erro
     call Proportional_Calc
     call Intergral_term 
     return
     
-    
-    
 Proportional_Part:
-    movlw 0x08
+    ;loading in the factor for the Proportional contrbution
+    movlw 0x05
     movwf Kp_fixed, A
-    call Proportional_Calc   
+    
+    ;Multiplying the number and adding it to the vlaue form the intergal
+    call Proportional_Calc 
+    call Proportional_term_addon
     return
     
     
 calc_loop:
-
-    movf ADC_Value0_H, W , a
-    call UART_Transmit_Byte
-    movf ADC_Value0_L, W, A
-    call UART_Transmit_Byte   
-
-    movf ADC_Value1_H, W , a
-    call UART_Transmit_Byte
-    movf ADC_Value1_L, W, A
-    call UART_Transmit_Byte   
-    ;movlw 0xFF
-    ;movwf PORTE, A
-    
-    call Proportional_Part
-
+    ;calculating and adding the intergral and proportional part
     call Intergral_part
-    call clamp_PWM_and_anti_windup   
-    movf T_PWM_H, W , a
-    call UART_Transmit_Byte
-    movf T_PWM_L, W, A
-    call UART_Transmit_Byte     
-    ;movlw 0x00
-    ;movwf PORTE, A
-       
-    ;movf T_PWM_H, W , A
-    ;call UART_Transmit_Byte
-    ;movf T_PWM_L, W, A
-    ;call UART_Transmit_Byte
-    ;goto	ADC_transmit		; goto current line in code
-    ;movff   ADC_Value1_L, ADRESH
-    ;movff   ADC_Value0_H, ADRESL
-    ;movf	ADRESH, W, A
-    ;call	LCD_Write_Hex
-    ;movf	ADRESL, W, A
-    ;call	LCD_Write_Hex
+    call Proportional_Part
+    
+    ;limiting the time length generated from PI to the range accpected for the PWM module
+    call clamp_PWM_and_anti_windup     
     return
